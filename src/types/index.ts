@@ -1,0 +1,58 @@
+// ===========================
+// KaiLocate Type Definitions
+// ===========================
+
+export interface UserProfile {
+  uid: string;
+  displayName: string;
+  email: string;
+  shareCode: string;
+  isLocationSharingEnabled: boolean;
+  createdAt: number;
+}
+
+export interface LocationData {
+  latitude: number;
+  longitude: number;
+  batteryLevel: number | null;
+  lastUpdated: number;
+}
+
+export interface FriendEntry {
+  friendUid: string;
+  createdAt: number;
+}
+
+export interface FriendWithDetails {
+  uid: string;
+  displayName: string;
+  email: string;
+  location: LocationData | null;
+  isLocationSharingEnabled: boolean;
+}
+
+export interface AuthContextType {
+  user: import('firebase/auth').User | null;
+  userProfile: UserProfile | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, displayName: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+}
+
+export type RootStackParamList = {
+  Auth: undefined;
+  Main: undefined;
+};
+
+export type AuthStackParamList = {
+  Login: undefined;
+  Register: undefined;
+};
+
+export type MainTabParamList = {
+  HomeMap: undefined;
+  Friends: undefined;
+  Settings: undefined;
+};
