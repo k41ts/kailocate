@@ -1,25 +1,74 @@
 {
   "expo": {
-    "name": "kailocate",
+    "name": "KaiLocate",
     "slug": "kailocate",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8F9FA",
+      "dark": {
+        "image": "./assets/icon.png",
+        "backgroundColor": "#0F0F1A"
+      }
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "KaiLocate membutuhkan akses lokasi untuk membagikan posisi kamu ke teman.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "KaiLocate membutuhkan akses lokasi di latar belakang untuk memperbarui posisi secara otomatis.",
+        "UIBackgroundModes": [
+          "location",
+          "fetch"
+        ]
+      }
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyA23LwGa1iPLqH3iqTDaQloxCe7gtkKqOk"
+        }
       },
-      "predictiveBackGestureEnabled": false
+      "adaptiveIcon": {
+        "backgroundColor": "#0F0F1A",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.kailocate"
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "KaiLocate membutuhkan akses lokasi untuk membagikan posisi kamu."
+        }
+      ],
+      "@react-native-google-signin/google-signin"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "30635e62-cb9a-42a9-a411-a37abd6d8164"
+      }
     }
   }
 }

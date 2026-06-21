@@ -30,7 +30,6 @@ TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }) => {
     // Get current user
     const user = auth.currentUser;
     if (!user) {
-      console.log('[KaiLocate] No authenticated user, skipping location update');
       return;
     }
 

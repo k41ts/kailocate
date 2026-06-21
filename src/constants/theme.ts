@@ -16,10 +16,10 @@ export const Spacing = {
 } as const;
 
 export const BorderRadius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  sm: 12,
+  md: 16,
+  lg: 24,
+  xl: 32,
   full: 999,
 } as const;
 
@@ -194,4 +194,26 @@ export const darkMapStyle = [
     elementType: 'labels.text.fill',
     stylers: [{ color: '#4e6d70' }],
   },
+];
+
+// Light map style for Google Maps (Full override for system dark mode)
+export const lightMapStyle = [
+  { elementType: "geometry", stylers: [{ color: "#f8f9fa" }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#8b9cb0" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#ffffff" }] },
+  { featureType: "administrative.land_parcel", elementType: "labels.text.fill", stylers: [{ color: "#bdc6d1" }] },
+  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#f0f4f8" }] },
+  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#8b9cb0" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#d2ebd9" }] },
+  { featureType: "poi.park", elementType: "labels.text.fill", stylers: [{ color: "#7cb38c" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
+  { featureType: "road.arterial", elementType: "labels.text.fill", stylers: [{ color: "#8b9cb0" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#e3e9f0" }] },
+  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#8b9cb0" }] },
+  { featureType: "road.local", elementType: "labels.text.fill", stylers: [{ color: "#a5b2c1" }] },
+  { featureType: "transit.line", elementType: "geometry", stylers: [{ color: "#e3e9f0" }] },
+  { featureType: "transit.station", elementType: "geometry", stylers: [{ color: "#eeeeee" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#d2e4f6" }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#8ca8c9" }] }
 ];

@@ -55,6 +55,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     displayName: string
   ) => {
     await authSignUp(email, password, displayName);
+    if (auth.currentUser) {
+      await fetchProfile(auth.currentUser.uid);
+    }
   };
 
   const signOut = async () => {
@@ -68,9 +71,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const resetPassword = async (email: string) => {
+    const { resetPassword: authResetPassword } = await import('../services/authService');
+    await authResetPassword(email);
+  };
+
   return (
     <AuthContext.Provider
-      value={{ user, userProfile, loading, signIn, signUp, signOut, refreshProfile }}
+      value={{ user, userProfile, loading, signIn, signUp, signOut, refreshProfile, resetPassword }}
     >
       {children}
     </AuthContext.Provider>

@@ -2,67 +2,101 @@
 // KaiLocate Color Palette
 // ===========================
 
-const Colors = {
+export const DarkColors = {
   // Primary brand colors
-  primary: '#6C63FF',
-  primaryLight: '#8B83FF',
-  primaryDark: '#4A42D4',
+  primary: '#00E5FF',
+  primaryLight: '#80F2FF',
+  primaryDark: '#0099CC',
 
   // Secondary accent
-  secondary: '#00D2FF',
-  secondaryLight: '#33DDFF',
-  secondaryDark: '#00A3CC',
+  secondary: '#7B2CBF',
+  secondaryLight: '#9D4EDD',
+  secondaryDark: '#5A189A',
 
   // Accent / alerts
-  accent: '#FF6B6B',
+  accent: '#FF0054',
 
   // Backgrounds
-  background: '#0F0F1A',
-  surface: '#1A1A2E',
-  surfaceElevated: '#16213E',
-  surfaceLight: '#222244',
+  background: '#0B0D17', // Very deep blue/black
+  surface: 'rgba(255, 255, 255, 0.03)', // Barely visible white for glass
+  surfaceElevated: 'rgba(255, 255, 255, 0.08)',
+  surfaceLight: 'rgba(255, 255, 255, 0.15)',
+  blurSurface: 'rgba(11, 13, 23, 0.4)',
+  blurTabBar: 'rgba(11, 13, 23, 0.65)',
 
   // Text
-  text: '#EAEAEA',
-  textSecondary: '#B0B0C0',
-  textMuted: '#8E8E9A',
-  textInverse: '#0F0F1A',
+  text: '#FFFFFF',
+  textSecondary: '#B0B5C9',
+  textMuted: '#6D758F',
+  textInverse: '#0B0D17',
 
   // Status colors
-  success: '#00E676',
-  warning: '#FFD600',
-  error: '#FF5252',
-  info: '#448AFF',
+  success: '#00F5D4',
+  warning: '#FEE440',
+  error: '#FF0054',
+  info: '#00BBF9',
 
   // Battery colors
-  batteryHigh: '#00E676',
-  batteryMedium: '#FFD600',
-  batteryLow: '#FF5252',
+  batteryHigh: '#00F5D4',
+  batteryMedium: '#FEE440',
+  batteryLow: '#FF0054',
 
   // Last seen colors
-  lastSeenRecent: '#00E676',    // < 5 min
-  lastSeenMedium: '#FFD600',    // < 30 min
-  lastSeenOld: '#FF9800',       // < 2 hours
-  lastSeenVeryOld: '#FF5252',   // > 2 hours
+  lastSeenRecent: '#00F5D4',
+  lastSeenMedium: '#FEE440',
+  lastSeenOld: '#FF9F1C',
+  lastSeenVeryOld: '#FF0054',
 
   // Gradients
-  gradientPrimary: ['#6C63FF', '#00D2FF'] as const,
-  gradientDark: ['#0F0F1A', '#1A1A2E'] as const,
-  gradientAccent: ['#FF6B6B', '#FF8E53'] as const,
-  gradientSurface: ['#1A1A2E', '#16213E'] as const,
+  gradientPrimary: ['#3A0CA3', '#4361EE'] as [string, string],
+  gradientDark: ['#0B0D17', '#1A1025'] as [string, string],
+  gradientAccent: ['#F72585', '#7209B7'] as [string, string],
+  gradientSurface: ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.02)'] as [string, string],
 
   // Misc
-  border: '#2A2A4A',
-  divider: '#252545',
-  overlay: 'rgba(0, 0, 0, 0.6)',
+  border: 'rgba(255, 255, 255, 0.15)', // Glassy border
+  divider: 'rgba(255, 255, 255, 0.08)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
   transparent: 'transparent',
   white: '#FFFFFF',
   black: '#000000',
 
   // Tab bar
-  tabBarBackground: '#12122A',
-  tabBarActive: '#6C63FF',
-  tabBarInactive: '#8E8E9A',
+  tabBarBackground: 'transparent',
+  tabBarActive: '#00E5FF',
+  tabBarInactive: '#6D758F',
 };
 
-export default Colors;
+export const LightColors: typeof DarkColors = {
+  ...DarkColors,
+  
+  // Backgrounds
+  background: '#F8F9FA',
+  surface: '#FFFFFF',
+  surfaceElevated: '#F1F3F5',
+  surfaceLight: '#E9ECEF',
+  blurSurface: 'rgba(255,255,255,0.75)',
+  blurTabBar: 'rgba(255,255,255,0.85)',
+
+  // Text
+  text: '#212529',
+  textSecondary: '#495057',
+  textMuted: '#868E96',
+  textInverse: '#FFFFFF',
+
+  // Gradients
+  gradientDark: ['#F8F9FA', '#FFFFFF'] as [string, string],
+  gradientSurface: ['#FFFFFF', '#F1F3F5'] as [string, string],
+
+  // Misc
+  border: '#DEE2E6',
+  divider: '#E9ECEF',
+  overlay: 'rgba(0, 0, 0, 0.4)',
+
+  // Tab bar
+  tabBarBackground: '#FFFFFF',
+  tabBarInactive: '#ADB5BD',
+};
+
+export type ThemeColors = typeof DarkColors;
+export default DarkColors;

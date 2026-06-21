@@ -7,6 +7,9 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updateProfile,
+  sendPasswordResetEmail,
+  GoogleAuthProvider,
+  signInWithCredential,
 } from 'firebase/auth';
 import { auth } from '../firebase/config';
 import { createUserProfile } from './userService';
@@ -52,4 +55,39 @@ export async function signIn(email: string, password: string): Promise<void> {
  */
 export async function signOut(): Promise<void> {
   await firebaseSignOut(auth);
+}
+
+/**
+ * Send a password reset email.
+ */
+export async function resetPassword(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email);
+}
+
+/**
+ * Sign in with Google Credential.
+ */
+export async function signInWithGoogleCredential(idToken: string): Promise<void> {
+  const credential = GoogleAuthProvider.credential(idToken);
+  const userCredential = await signInWithCredential(auth, credential);
+  const user = userCredential.user;
+
+  // If this is a new user, they won't have a profile yet
+  // We can check if profile exists, if not create one
+  try {
+    const { getUserProfile } = await import('./userService');
+    const profile = await getUserProfile(user.uid);
+    if (!profile) {
+      const { generateShareCode } = await import('../utils/generateShareCode');
+      await createUserProfile(user.uid, {
+        displayName: user.displayName || 'Google User',
+        email: user.email || '',
+        shareCode: generateShareCode(),
+        isLocationSharingEnabled: true,
+        createdAt: Date.now(),
+      });
+    }
+  } catch (err) {
+    console.error('Error handling Google sign in profile:', err);
+  }
 }

@@ -88,9 +88,9 @@ export function useLocation(): UseLocationResult {
   // Auto-start tracking if location sharing is enabled
   useEffect(() => {
     if (user && userProfile?.isLocationSharingEnabled && permissionGranted) {
-      refreshLocation();
+      startTracking();
     }
-  }, [user, userProfile?.isLocationSharingEnabled, permissionGranted, refreshLocation]);
+  }, [user, userProfile?.isLocationSharingEnabled, permissionGranted, startTracking]);
 
   return {
     currentLocation,

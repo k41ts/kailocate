@@ -56,27 +56,31 @@ export function useFriends(): UseFriendsResult {
         })
       );
 
-      // Initialize friends with null locations
-      const initialFriends: FriendWithDetails[] = friendProfiles
-        .filter((p) => p !== null)
-        .map((profile) => ({
-          uid: profile!.uid,
-          displayName: profile!.displayName,
-          email: profile!.email,
-          location: null,
-          isLocationSharingEnabled: profile!.isLocationSharingEnabled,
-        }));
-
-      setFriends(initialFriends);
+      // Initialize friends, preserving existing location data if available
+      setFriends((prevFriends) => {
+        const newFriends: FriendWithDetails[] = friendProfiles
+          .filter((p) => p !== null)
+          .map((profile) => {
+            const existing = prevFriends.find((f) => f.uid === profile!.uid);
+            return {
+              uid: profile!.uid,
+              displayName: profile!.displayName,
+              email: profile!.email,
+              location: existing?.location || null,
+              isLocationSharingEnabled: profile!.isLocationSharingEnabled,
+            };
+          });
+        return newFriends;
+      });
       setLoading(false);
 
       // Subscribe to each friend's location
-      initialFriends.forEach((friend) => {
-        if (friend.isLocationSharingEnabled) {
-          const unsub = subscribeToLocation(friend.uid, (location: LocationData | null) => {
+      friendProfiles.forEach((profile) => {
+        if (profile && profile.isLocationSharingEnabled) {
+          const unsub = subscribeToLocation(profile.uid, (location: LocationData | null) => {
             setFriends((prev) =>
               prev.map((f) =>
-                f.uid === friend.uid ? { ...f, location } : f
+                f.uid === profile.uid ? { ...f, location } : f
               )
             );
           });
