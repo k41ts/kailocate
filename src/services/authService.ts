@@ -9,6 +9,7 @@ import {
   signInWithCredential,
 } from 'firebase/auth';
 import { auth } from '../firebase/config';
+import { DEFAULT_TRACKING_MODE } from './locationTask';
 import {
   createUserProfile,
   getUserProfile,
@@ -37,6 +38,7 @@ export async function signUp(
     email,
     shareCode,
     isLocationSharingEnabled: true,
+    trackingMode: DEFAULT_TRACKING_MODE,
     createdAt: Date.now(),
   });
 }
@@ -81,6 +83,7 @@ export async function signInWithGoogleCredential(idToken: string): Promise<void>
     email: user.email || '',
     shareCode: await generateUniqueShareCode(),
     isLocationSharingEnabled: true,
+    trackingMode: DEFAULT_TRACKING_MODE,
     createdAt: Date.now(),
   });
 }

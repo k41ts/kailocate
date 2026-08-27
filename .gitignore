@@ -48,3 +48,5 @@ yarn-error.*
 
 # aislop local state
 .aislop/
+
+build.log

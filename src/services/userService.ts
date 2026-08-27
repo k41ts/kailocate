@@ -10,7 +10,7 @@ import {
   getDocs,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { UserProfile } from '../types';
+import { UserProfile, TrackingMode } from '../types';
 import { generateShareCode } from '../utils/generateShareCode';
 
 /**
@@ -64,6 +64,16 @@ export async function updateLocationSharingEnabled(
   await updateDoc(doc(db, 'users', uid), {
     isLocationSharingEnabled: enabled,
   });
+}
+
+/**
+ * Switch a user between live and once-a-day tracking.
+ */
+export async function updateTrackingMode(
+  uid: string,
+  trackingMode: TrackingMode
+): Promise<void> {
+  await updateDoc(doc(db, 'users', uid), { trackingMode });
 }
 
 /**

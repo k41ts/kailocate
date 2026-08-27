@@ -96,21 +96,43 @@ Data Firestore:
 
 | Koleksi | Isi |
 | --- | --- |
-| `users/{uid}` | profil, `shareCode`, `isLocationSharingEnabled` |
+| `users/{uid}` | profil, `shareCode`, `isLocationSharingEnabled`, `trackingMode` |
 | `locations/{uid}` | koordinat terakhir, level baterai, timestamp |
 | `friends/{uid}/list/{friendUid}` | daftar teman (dua arah) |
 | `friendRequests/{targetUid}/incoming/{fromUid}` | permintaan yang belum dijawab |
 
-## Cara kerja pelacakan lokasi
+## Mode pelacakan lokasi
 
-`src/services/locationTask.ts` mendaftarkan task background yang menulis ke
-`locations/{uid}` tiap 30 menit **atau** setiap perpindahan 100 meter, mana yang
-lebih dulu. Task berjalan di konteks headless tempat sesi Firebase belum tentu
-sudah dipulihkan, jadi uid yang sedang login dicerminkan ke AsyncStorage
-(`@kailocate_uid`) dan dipakai sebagai cadangan.
+Ada dua mode, dipilih di tab Pengaturan dan disimpan di `users/{uid}.trackingMode`.
 
-Mematikan "Berbagi Lokasi" di Pengaturan menghentikan task sekaligus menandai
-profil, sehingga teman berhenti berlangganan lokasimu.
+| Mode | Perilaku | Biaya |
+| --- | --- | --- |
+| `live` | `expo-location` mengirim posisi tiap menit lewat foreground service | notifikasi permanen, baterai lebih boros |
+| `daily` | `expo-background-task` membangunkan app sekali sehari, ambil satu posisi, tulis, selesai | tanpa notifikasi, hemat baterai |
+
+Toggle "Berbagi Lokasi" adalah saklar utamanya; mematikannya menghentikan kedua
+mode sekaligus dan membuat teman berhenti berlangganan lokasimu.
+
+`LocationContext` yang menerapkan mode: profil Firestore adalah sumber
+kebenarannya, dan tiap kali `isLocationSharingEnabled` atau `trackingMode`
+berubah, `applyTrackingMode()` menyetel ulang task di OS.
+
+### Catatan penting soal background task
+
+Task berjalan di konteks headless JS yang **belum memulihkan sesi Firebase**.
+Karena itu `resolveUid()` menunggu `auth.authStateReady()` dulu — tanpa itu
+`auth.currentUser` masih null, Firestore tidak melampirkan ID token, dan
+`firestore.rules` menolak tulisannya. Ini penyebab background tracking tidak
+pernah jalan sebelumnya.
+
+Untuk mode `daily`, OS yang memutuskan kapan task benar-benar dijalankan;
+`minimumInterval` hanya batas bawah. Handler-nya menyimpan timestamp terakhir
+di AsyncStorage dan melewati eksekusi yang datang kurang dari 20 jam sejak
+tulisan terakhir, jadi tetap kira-kira sekali sehari meski OS membangunkannya
+lebih awal. Di iOS eksekusinya best-effort dan sering ditunda ke jendela malam.
+
+Kedua mode butuh izin lokasi **"Izinkan sepanjang waktu"**. Di Android 11+ izin
+itu tidak bisa diminta langsung — sistem mengarahkan pengguna ke Settings.
 
 ## Lisensi
 

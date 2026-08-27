@@ -16,18 +16,43 @@ import * as Clipboard from 'expo-clipboard';
 import { BorderRadius, FontSize, FontWeight, Spacing, Shadow } from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
 import { useLocation } from '../context/LocationContext';
-import { updateLocationSharingEnabled } from '../services/userService';
+import {
+  updateLocationSharingEnabled,
+  updateTrackingMode,
+} from '../services/userService';
+import { DEFAULT_TRACKING_MODE } from '../services/locationTask';
+import { TrackingMode } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
 import ConfirmModal from '../components/ConfirmModal';
 import { getInitials } from '../utils/avatar';
+
+const MODE_OPTIONS: {
+  mode: TrackingMode;
+  label: string;
+  description: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  {
+    mode: 'live',
+    label: 'Pelacakan Langsung',
+    description: 'Perbarui tiap menit. Notifikasi tetap tampil, baterai lebih boros.',
+    icon: 'navigate-circle',
+  },
+  {
+    mode: 'daily',
+    label: 'Sehari Sekali',
+    description: 'Ambil lokasi otomatis sekali sehari. Hemat baterai, tanpa notifikasi.',
+    icon: 'calendar',
+  },
+];
 
 export default function SettingsScreen() {
   const { colors, themeMode, setThemeMode } = useTheme();
   const styles = getStyles(colors);
   
   const { user, userProfile, signOut, refreshProfile } = useAuth();
-  const { isTracking, startTracking, stopTracking } = useLocation();
+  const { isTracking, activeMode, stopTracking } = useLocation();
 
   const [locationSharing, setLocationSharing] = useState(
     userProfile?.isLocationSharingEnabled ?? true
@@ -35,6 +60,8 @@ export default function SettingsScreen() {
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+
+  const trackingMode = userProfile?.trackingMode ?? DEFAULT_TRACKING_MODE;
 
   // Animations
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -56,15 +83,21 @@ export default function SettingsScreen() {
     setLocationSharing(value);
     try {
       await updateLocationSharingEnabled(user.uid, value);
-      if (value) {
-        await startTracking();
-      } else {
-        await stopTracking();
-      }
+      // LocationContext watches the profile and starts or stops the OS task
       await refreshProfile();
     } catch (_err) {
       setLocationSharing(!value);
       Alert.alert('Gagal', 'Gagal mengubah pengaturan berbagi lokasi');
+    }
+  };
+
+  const handleSelectMode = async (mode: TrackingMode) => {
+    if (!user || mode === trackingMode) return;
+    try {
+      await updateTrackingMode(user.uid, mode);
+      await refreshProfile();
+    } catch {
+      Alert.alert('Gagal', 'Gagal mengubah mode pelacakan');
     }
   };
 
@@ -159,6 +192,44 @@ export default function SettingsScreen() {
               />
             </View>
 
+            {locationSharing && (
+              <View style={styles.modeGroup}>
+                {MODE_OPTIONS.map((option) => {
+                  const selected = trackingMode === option.mode;
+                  return (
+                    <TouchableOpacity
+                      key={option.mode}
+                      style={[styles.modeOption, selected && styles.modeOptionActive]}
+                      activeOpacity={0.7}
+                      onPress={() => handleSelectMode(option.mode)}
+                    >
+                      <View
+                        style={[
+                          styles.settingIcon,
+                          { backgroundColor: colors.primary + (selected ? '30' : '15') },
+                        ]}
+                      >
+                        <Ionicons
+                          name={option.icon}
+                          size={20}
+                          color={selected ? colors.primary : colors.textMuted}
+                        />
+                      </View>
+                      <View style={styles.settingText}>
+                        <Text style={styles.settingLabel}>{option.label}</Text>
+                        <Text style={styles.settingDescription}>{option.description}</Text>
+                      </View>
+                      <Ionicons
+                        name={selected ? 'radio-button-on' : 'radio-button-off'}
+                        size={20}
+                        color={selected ? colors.primary : colors.textMuted}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
             <View style={styles.settingItem}>
               <View style={styles.settingInfo}>
                 <View style={[styles.settingIcon, { backgroundColor: colors.secondary + '20' }]}>
@@ -167,9 +238,11 @@ export default function SettingsScreen() {
                 <View style={styles.settingText}>
                   <Text style={styles.settingLabel}>Status Tracking</Text>
                   <Text style={styles.settingDescription}>
-                    {isTracking
-                      ? 'Background tracking aktif'
-                      : 'Background tracking nonaktif'}
+                    {activeMode === 'live'
+                      ? 'Pelacakan langsung berjalan'
+                      : activeMode === 'daily'
+                      ? 'Terjadwal sehari sekali'
+                      : 'Tidak ada pelacakan berjalan'}
                   </Text>
                 </View>
               </View>
@@ -236,7 +309,9 @@ export default function SettingsScreen() {
                 </View>
                 <View style={styles.settingText}>
                   <Text style={styles.settingLabel}>Interval Update</Text>
-                  <Text style={styles.settingDescription}>Setiap 30 menit</Text>
+                  <Text style={styles.settingDescription}>
+                    {trackingMode === 'live' ? 'Setiap menit' : 'Sekali sehari'}
+                  </Text>
                 </View>
               </View>
             </View>
@@ -396,6 +471,23 @@ function getStyles(colors: ThemeColors) {
     color: colors.textMuted,
     fontSize: FontSize.xs,
     marginTop: 2,
+  },
+  modeGroup: {
+    marginBottom: Spacing.sm,
+    gap: Spacing.sm,
+  },
+  modeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.base,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modeOptionActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.surfaceElevated,
   },
   statusDot: {
     width: 10,

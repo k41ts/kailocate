@@ -1,10 +1,13 @@
 
+export type TrackingMode = 'live' | 'daily';
+
 export interface UserProfile {
   uid: string;
   displayName: string;
   email: string;
   shareCode: string;
   isLocationSharingEnabled: boolean;
+  trackingMode: TrackingMode;
   createdAt: number;
 }
 
