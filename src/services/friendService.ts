@@ -6,6 +6,7 @@ import {
   deleteDoc,
   collection,
   onSnapshot,
+  updateDoc,
   Unsubscribe,
   query,
   orderBy,
@@ -91,6 +92,20 @@ export async function declineFriendRequest(
   fromUid: string
 ): Promise<void> {
   await deleteDoc(doc(db, 'friendRequests', myUid, 'incoming', fromUid));
+}
+
+/**
+ * Rename a friend in your own list.
+ *
+ * The nickname lives on your side of the pair only, so the other person keeps
+ * seeing their real display name. Passing null clears it.
+ */
+export async function renameFriend(
+  myUid: string,
+  friendUid: string,
+  nickname: string | null
+): Promise<void> {
+  await updateDoc(doc(db, 'friends', myUid, 'list', friendUid), { nickname });
 }
 
 /**

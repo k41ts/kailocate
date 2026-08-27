@@ -44,6 +44,10 @@ service cloud.firestore {
       allow create: if isSelf(ownerUid)
                     || (isSelf(friendUid) && hasRequestFrom(ownerUid));
 
+      // Renaming a friend only touches your own copy of the entry, so it never
+      // changes what the other person sees.
+      allow update: if isSelf(ownerUid);
+
       // Either side may unfriend, which removes both entries.
       allow delete: if isSelf(ownerUid) || isSelf(friendUid);
     }

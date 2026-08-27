@@ -50,3 +50,4 @@ yarn-error.*
 .aislop/
 
 build.log
+*.apk

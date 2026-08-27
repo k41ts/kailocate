@@ -21,6 +21,8 @@ export interface LocationData {
 export interface FriendEntry {
   friendUid: string;
   createdAt: number;
+  /** Private label chosen by the list owner; the friend never sees it. */
+  nickname?: string | null;
 }
 
 export interface FriendRequest {
@@ -32,6 +34,7 @@ export interface FriendRequest {
 export interface FriendWithDetails {
   uid: string;
   displayName: string;
+  nickname: string | null;
   email: string;
   location: LocationData | null;
   isLocationSharingEnabled: boolean;

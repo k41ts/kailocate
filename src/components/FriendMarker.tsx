@@ -9,6 +9,7 @@ import { FriendWithDetails } from '../types';
 import LastSeenBadge from './LastSeenBadge';
 import BatteryIndicator from './BatteryIndicator';
 import { getAvatarColor, getInitials } from '../utils/avatar';
+import { getFriendLabel } from '../utils/friendName';
 
 interface FriendMarkerProps {
   friend: FriendWithDetails;
@@ -20,6 +21,7 @@ export default function FriendMarker({ friend }: FriendMarkerProps) {
   if (!friend.location) return null;
 
   const avatarColor = getAvatarColor(friend.uid);
+  const label = getFriendLabel(friend);
 
   return (
     <Marker
@@ -27,13 +29,13 @@ export default function FriendMarker({ friend }: FriendMarkerProps) {
         latitude: friend.location.latitude,
         longitude: friend.location.longitude,
       }}
-      title={friend.displayName}
+      title={label}
     >
       {/* Custom marker view */}
       <View style={styles.markerContainer}>
         <View style={[styles.markerBubble, { borderColor: avatarColor }]}>
           <Text style={[styles.markerText, { color: avatarColor }]}>
-            {getInitials(friend.displayName)}
+            {getInitials(label)}
           </Text>
         </View>
         <View style={[styles.markerArrow, { borderTopColor: avatarColor }]} />
@@ -45,10 +47,10 @@ export default function FriendMarker({ friend }: FriendMarkerProps) {
           <View style={styles.calloutHeader}>
             <View style={[styles.calloutAvatar, { backgroundColor: avatarColor }]}>
               <Text style={styles.calloutAvatarText}>
-                {getInitials(friend.displayName)}
+                {getInitials(label)}
               </Text>
             </View>
-            <Text style={styles.calloutName}>{friend.displayName}</Text>
+            <Text style={styles.calloutName}>{label}</Text>
           </View>
           <View style={styles.calloutInfo}>
             <View style={styles.calloutRow}>

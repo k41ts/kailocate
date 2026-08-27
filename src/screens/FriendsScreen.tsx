@@ -24,7 +24,9 @@ import { useFriends } from '../hooks/useFriends';
 import FriendCard from '../components/FriendCard';
 import InputField from '../components/InputField';
 import GradientButton from '../components/GradientButton';
-import { getAvatarColor, getInitials } from '../utils/avatar';
+import RenameFriendModal from '../components/RenameFriendModal';
+import FriendRequestCard from '../components/FriendRequestCard';
+import { FriendWithDetails } from '../types';
 
 type DialogType = 'success' | 'error';
 
@@ -39,6 +41,7 @@ export default function FriendsScreen() {
     acceptRequest,
     declineRequest,
     removeFriend,
+    renameFriend,
     refreshFriends,
   } = useFriends();
 
@@ -46,6 +49,7 @@ export default function FriendsScreen() {
   const [addLoading, setAddLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<FriendWithDetails | null>(null);
   const [dialogVisible, setDialogVisible] = useState(false);
   const [dialogConfig, setDialogConfig] = useState<{
     title: string;
@@ -97,6 +101,16 @@ export default function FriendsScreen() {
       await removeFriend(uid);
     } catch {
       Alert.alert('Gagal', 'Gagal menghapus teman');
+    }
+  };
+
+  const submitRename = async (nickname: string) => {
+    if (!renameTarget) return;
+    try {
+      await renameFriend(renameTarget.uid, nickname);
+      setRenameTarget(null);
+    } catch {
+      Alert.alert('Gagal', 'Gagal mengubah nama teman');
     }
   };
 
@@ -230,45 +244,22 @@ export default function FriendsScreen() {
                   Permintaan Masuk ({requests.length})
                 </Text>
                 {requests.map((request) => (
-                  <LinearGradient
+                  <FriendRequestCard
                     key={request.fromUid}
-                    colors={colors.gradientSurface}
-                    style={styles.requestCard}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
-                    <View
-                      style={[
-                        styles.requestAvatar,
-                        { backgroundColor: getAvatarColor(request.fromUid) },
-                      ]}
-                    >
-                      <Text style={styles.requestAvatarText}>
-                        {getInitials(request.fromDisplayName)}
-                      </Text>
-                    </View>
-                    <Text style={styles.requestName} numberOfLines={1}>
-                      {request.fromDisplayName}
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.declineButton}
-                      onPress={() => handleDecline(request.fromUid)}
-                    >
-                      <Ionicons name="close" size={20} color={colors.error} />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.acceptButton}
-                      onPress={() => handleAccept(request.fromUid)}
-                    >
-                      <Ionicons name="checkmark" size={20} color={colors.white} />
-                    </TouchableOpacity>
-                  </LinearGradient>
+                    request={request}
+                    onAccept={handleAccept}
+                    onDecline={handleDecline}
+                  />
                 ))}
               </View>
             ) : null
           }
           renderItem={({ item }) => (
-            <FriendCard friend={item} onRemove={handleRemoveFriend} />
+            <FriendCard
+              friend={item}
+              onRemove={handleRemoveFriend}
+              onRename={setRenameTarget}
+            />
           )}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -283,6 +274,12 @@ export default function FriendsScreen() {
           }
         />
       </Animated.View>
+
+      <RenameFriendModal
+        friend={renameTarget}
+        onCancel={() => setRenameTarget(null)}
+        onSubmit={submitRename}
+      />
 
       {/* Custom Liquid Glass Dialog */}
       <Modal transparent visible={dialogVisible} animationType="fade">
@@ -452,54 +449,6 @@ function getStyles(colors: ThemeColors) {
       fontWeight: '700',
       marginBottom: Spacing.sm,
       marginLeft: 4,
-    },
-    requestCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: Spacing.sm,
-      borderRadius: 20,
-      padding: Spacing.md,
-      marginBottom: Spacing.sm,
-      borderWidth: 1,
-      borderColor: colors.glassBorder,
-      borderTopColor: colors.glassBorderTop,
-      borderLeftColor: colors.glassBorderLeft,
-    },
-    requestAvatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    requestAvatarText: {
-      color: colors.white,
-      fontSize: FontSize.md,
-      fontWeight: 'bold',
-    },
-    requestName: {
-      flex: 1,
-      color: colors.text,
-      fontSize: FontSize.md,
-      fontWeight: '600',
-    },
-    declineButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: colors.error + '1A',
-      borderWidth: 1,
-      borderColor: colors.error + '33',
-    },
-    acceptButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: colors.primary,
     },
     emptyContainer: {
       alignItems: 'center',

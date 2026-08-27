@@ -25,6 +25,7 @@ import LastSeenBadge from '../components/LastSeenBadge';
 import BatteryIndicator from '../components/BatteryIndicator';
 import { FriendWithDetails } from '../types';
 import { getAvatarColor } from '../utils/avatar';
+import { getFriendLabel } from '../utils/friendName';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BOTTOM_SHEET_MIN = 60; // Lowered because it now sits above the tab bar
@@ -223,12 +224,12 @@ export default function HomeMapScreen() {
                   ]}
                 >
                   <Text style={styles.friendAvatarText}>
-                    {item.displayName.charAt(0).toUpperCase()}
+                    {getFriendLabel(item).charAt(0).toUpperCase()}
                   </Text>
                 </View>
                 <View style={styles.friendInfo}>
                   <Text style={styles.friendName} numberOfLines={1}>
-                    {item.displayName}
+                    {getFriendLabel(item)}
                   </Text>
                   <View style={styles.friendMeta}>
                     <LastSeenBadge

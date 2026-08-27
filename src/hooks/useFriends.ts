@@ -8,6 +8,7 @@ import {
   acceptFriendRequest as acceptRequestService,
   declineFriendRequest as declineRequestService,
   removeFriend as removeFriendService,
+  renameFriend as renameFriendService,
 } from '../services/friendService';
 import { getUserProfile, getUserByShareCode } from '../services/userService';
 import { subscribeToLocation } from '../services/locationService';
@@ -28,6 +29,7 @@ interface UseFriendsResult {
   acceptRequest: (fromUid: string) => Promise<void>;
   declineRequest: (fromUid: string) => Promise<void>;
   removeFriend: (friendUid: string) => Promise<void>;
+  renameFriend: (friendUid: string, nickname: string | null) => Promise<void>;
   refreshFriends: () => void;
 }
 
@@ -60,7 +62,11 @@ export function useFriends(): UseFriendsResult {
         return;
       }
 
-      // Fetch all friend profiles
+      // Fetch all friend profiles, keeping the nickname that lives on our own
+      // side of the pair rather than on their profile.
+      const nicknames = new Map(
+        friendEntries.map((entry) => [entry.friendUid, entry.nickname ?? null])
+      );
       const friendProfiles = await Promise.all(
         friendEntries.map(async (entry) => {
           const profile = await getUserProfile(entry.friendUid);
@@ -77,6 +83,7 @@ export function useFriends(): UseFriendsResult {
             return {
               uid: profile!.uid,
               displayName: profile!.displayName,
+              nickname: nicknames.get(profile!.uid) ?? null,
               email: profile!.email,
               location: existing?.location || null,
               isLocationSharingEnabled: profile!.isLocationSharingEnabled,
@@ -182,6 +189,15 @@ export function useFriends(): UseFriendsResult {
     [user]
   );
 
+  const renameFriend = useCallback(
+    async (friendUid: string, nickname: string | null) => {
+      if (!user) return;
+      const trimmed = nickname?.trim();
+      await renameFriendService(user.uid, friendUid, trimmed ? trimmed : null);
+    },
+    [user]
+  );
+
   const refreshFriends = useCallback(() => {
     setRefreshKey((k) => k + 1);
   }, []);
@@ -194,6 +210,7 @@ export function useFriends(): UseFriendsResult {
     acceptRequest,
     declineRequest,
     removeFriend,
+    renameFriend,
     refreshFriends,
   };
 }

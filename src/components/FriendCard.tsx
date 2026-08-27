@@ -15,20 +15,24 @@ import { FriendWithDetails } from '../types';
 import LastSeenBadge from './LastSeenBadge';
 import BatteryIndicator from './BatteryIndicator';
 import { getAvatarColor, getInitials } from '../utils/avatar';
+import { getFriendLabel } from '../utils/friendName';
 
 interface FriendCardProps {
   friend: FriendWithDetails;
   onRemove: (uid: string) => void;
+  onRename: (friend: FriendWithDetails) => void;
 }
 
-export default function FriendCard({ friend, onRemove }: FriendCardProps) {
+export default function FriendCard({ friend, onRemove, onRename }: FriendCardProps) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
+
+  const label = getFriendLabel(friend);
 
   const handleRemove = () => {
     Alert.alert(
       'Hapus Teman',
-      `Yakin ingin menghapus ${friend.displayName} dari daftar teman?`,
+      `Yakin ingin menghapus ${label} dari daftar teman?`,
       [
         { text: 'Batal', style: 'cancel' },
         {
@@ -54,7 +58,7 @@ export default function FriendCard({ friend, onRemove }: FriendCardProps) {
 
       {/* Avatar */}
       <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
-        <Text style={styles.avatarText}>{getInitials(friend.displayName)}</Text>
+        <Text style={styles.avatarText}>{getInitials(label)}</Text>
         {friend.isLocationSharingEnabled && friend.location && (
           <View style={styles.onlineIndicator} />
         )}
@@ -63,8 +67,13 @@ export default function FriendCard({ friend, onRemove }: FriendCardProps) {
       {/* Info */}
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={1}>
-          {friend.displayName}
+          {label}
         </Text>
+        {friend.nickname && (
+          <Text style={styles.realName} numberOfLines={1}>
+            {friend.displayName}
+          </Text>
+        )}
         <View style={styles.statusRow}>
           <LastSeenBadge
             timestamp={friend.location?.lastUpdated ?? null}
@@ -79,6 +88,13 @@ export default function FriendCard({ friend, onRemove }: FriendCardProps) {
       </View>
 
       {/* Actions */}
+      <TouchableOpacity
+        style={styles.actionButton}
+        onPress={() => onRename(friend)}
+        accessibilityLabel={`Ubah nama ${label}`}
+      >
+        <Ionicons name="pencil" size={18} color={colors.textSecondary} />
+      </TouchableOpacity>
       <TouchableOpacity style={styles.actionButtonDanger} onPress={handleRemove}>
         <Ionicons name="close-circle" size={20} color={colors.error} />
       </TouchableOpacity>
@@ -154,6 +170,21 @@ function getStyles(colors: ThemeColors) {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  realName: {
+    color: colors.textMuted,
+    fontSize: FontSize.xs,
+  },
+  actionButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    marginLeft: Spacing.sm,
+    backgroundColor: colors.glassFill,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
   },
   sharingOff: {
     color: colors.textMuted,
