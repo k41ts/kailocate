@@ -5,7 +5,7 @@ import * as Battery from 'expo-battery';
 import { doc, setDoc } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { db, auth } from '../firebase/config';
-import { TrackingMode } from '../types';
+import { TrackingMode, TrackingIssue, TrackingStatus } from '../types';
 
 export const LIVE_LOCATION_TASK = 'kailocate-background-location';
 export const DAILY_LOCATION_TASK = 'kailocate-daily-location';
@@ -78,6 +78,25 @@ TaskManager.defineTask(LIVE_LOCATION_TASK, async ({ data, error }) => {
   }
 });
 
+/**
+ * Take one reading and store it, unless the last one is still recent.
+ *
+ * Registering the periodic task schedules its first run a full day out, so
+ * enabling daily mode would otherwise leave the map empty for 24 hours. This
+ * runs once at that moment and shares the same floor as the periodic task, so
+ * reopening the app does not turn into an extra write.
+ */
+async function captureDailyLocation(uid: string): Promise<void> {
+  const lastRun = Number(await AsyncStorage.getItem(DAILY_LAST_RUN_KEY)) || 0;
+  if (Date.now() - lastRun < DAILY_MIN_GAP_MS) return;
+
+  const location = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.Balanced,
+  });
+  await writeLocation(uid, location.coords);
+  await AsyncStorage.setItem(DAILY_LAST_RUN_KEY, String(Date.now()));
+}
+
 TaskManager.defineTask(DAILY_LOCATION_TASK, async () => {
   const uid = await resolveUid();
   if (!uid) {
@@ -85,17 +104,8 @@ TaskManager.defineTask(DAILY_LOCATION_TASK, async () => {
     return BackgroundTask.BackgroundTaskResult.Success;
   }
 
-  const lastRun = Number(await AsyncStorage.getItem(DAILY_LAST_RUN_KEY)) || 0;
-  if (Date.now() - lastRun < DAILY_MIN_GAP_MS) {
-    return BackgroundTask.BackgroundTaskResult.Success;
-  }
-
   try {
-    const location = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
-    await writeLocation(uid, location.coords);
-    await AsyncStorage.setItem(DAILY_LAST_RUN_KEY, String(Date.now()));
+    await captureDailyLocation(uid);
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch (err) {
     console.error('[KaiLocate] Failed to write daily location:', err);
@@ -123,12 +133,12 @@ async function ensureLocationPermissions(): Promise<boolean> {
   return true;
 }
 
-async function startLiveTracking(): Promise<boolean> {
+async function startLiveTracking(): Promise<TrackingIssue | null> {
   try {
     if (await Location.hasStartedLocationUpdatesAsync(LIVE_LOCATION_TASK)) {
-      return true;
+      return null;
     }
-    if (!(await ensureLocationPermissions())) return false;
+    if (!(await ensureLocationPermissions())) return 'permission-denied';
 
     await Location.startLocationUpdatesAsync(LIVE_LOCATION_TASK, {
       accuracy: Location.Accuracy.Balanced,
@@ -143,10 +153,10 @@ async function startLiveTracking(): Promise<boolean> {
         notificationColor: '#6C63FF',
       },
     });
-    return true;
+    return null;
   } catch (err) {
     console.error('[KaiLocate] Failed to start live tracking:', err);
-    return false;
+    return 'start-failed';
   }
 }
 
@@ -160,22 +170,26 @@ async function stopLiveTracking(): Promise<void> {
   }
 }
 
-async function startDailyTracking(): Promise<boolean> {
+async function startDailyTracking(): Promise<TrackingIssue | null> {
   try {
     const status = await BackgroundTask.getStatusAsync();
     if (status === BackgroundTask.BackgroundTaskStatus.Restricted) {
-      console.log('[KaiLocate] Background tasks are restricted on this device');
-      return false;
+      return 'background-restricted';
     }
-    if (!(await ensureLocationPermissions())) return false;
+    if (!(await ensureLocationPermissions())) return 'permission-denied';
 
     await BackgroundTask.registerTaskAsync(DAILY_LOCATION_TASK, {
       minimumInterval: DAILY_INTERVAL_MINUTES,
     });
-    return true;
+
+    // The first scheduled run is a day away, so seed one reading now.
+    const uid = await resolveUid();
+    if (uid) await captureDailyLocation(uid);
+
+    return null;
   } catch (err) {
     console.error('[KaiLocate] Failed to start daily tracking:', err);
-    return false;
+    return 'start-failed';
   }
 }
 
@@ -192,18 +206,23 @@ async function stopDailyTracking(): Promise<void> {
 /**
  * Switch to `mode`, or stop everything when it is null.
  *
- * Returns the mode that is actually running, which is null when the user
- * declined a permission or the device restricts background work.
+ * Reports why nothing is running rather than a bare failure, because the two
+ * common causes — a declined "allow all the time" grant and a device that
+ * restricts background work — both need the user to act, and each needs
+ * different words.
  */
 export async function applyTrackingMode(
   mode: TrackingMode | null
-): Promise<TrackingMode | null> {
+): Promise<TrackingStatus> {
   if (mode !== 'live') await stopLiveTracking();
   if (mode !== 'daily') await stopDailyTracking();
 
-  if (mode === 'live') return (await startLiveTracking()) ? 'live' : null;
-  if (mode === 'daily') return (await startDailyTracking()) ? 'daily' : null;
-  return null;
+  if (mode === null) return { mode: null, issue: null };
+
+  const issue =
+    mode === 'live' ? await startLiveTracking() : await startDailyTracking();
+
+  return issue ? { mode: null, issue } : { mode, issue: null };
 }
 
 /**

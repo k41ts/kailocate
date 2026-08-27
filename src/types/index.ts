@@ -1,6 +1,18 @@
 
 export type TrackingMode = 'live' | 'daily';
 
+/** Why tracking is not running, so the UI can say more than "off". */
+export type TrackingIssue =
+  | 'permission-denied'
+  | 'background-restricted'
+  | 'start-failed';
+
+export interface TrackingStatus {
+  /** The mode the OS actually runs; null when nothing is tracking. */
+  mode: TrackingMode | null;
+  issue: TrackingIssue | null;
+}
+
 export interface UserProfile {
   uid: string;
   displayName: string;

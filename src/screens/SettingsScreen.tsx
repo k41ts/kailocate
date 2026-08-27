@@ -21,11 +21,21 @@ import {
   updateTrackingMode,
 } from '../services/userService';
 import { DEFAULT_TRACKING_MODE } from '../services/locationTask';
-import { TrackingMode } from '../types';
+import { TrackingMode, TrackingIssue } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
 import ConfirmModal from '../components/ConfirmModal';
 import { getInitials } from '../utils/avatar';
+
+// Each of these needs the user to go and change something, so the text says
+// what to do rather than only what went wrong.
+const TRACKING_ISSUE_TEXT: Record<TrackingIssue, string> = {
+  'permission-denied':
+    'Izin lokasi "Izinkan sepanjang waktu" belum diberikan. Buka Pengaturan Android > Aplikasi > KaiLocate > Izin > Lokasi.',
+  'background-restricted':
+    'Android membatasi tugas latar belakang untuk aplikasi ini. Matikan penghematan baterai untuk KaiLocate.',
+  'start-failed': 'Pelacakan gagal dijalankan. Coba matikan lalu nyalakan lagi Berbagi Lokasi.',
+};
 
 const MODE_OPTIONS: {
   mode: TrackingMode;
@@ -52,7 +62,7 @@ export default function SettingsScreen() {
   const styles = getStyles(colors);
   
   const { user, userProfile, signOut, refreshProfile } = useAuth();
-  const { isTracking, activeMode, stopTracking } = useLocation();
+  const { isTracking, activeMode, trackingIssue, stopTracking } = useLocation();
 
   const [locationSharing, setLocationSharing] = useState(
     userProfile?.isLocationSharingEnabled ?? true
@@ -244,12 +254,23 @@ export default function SettingsScreen() {
                       ? 'Terjadwal sehari sekali'
                       : 'Tidak ada pelacakan berjalan'}
                   </Text>
+                  {trackingIssue && (
+                    <Text style={styles.settingProblem}>
+                      {TRACKING_ISSUE_TEXT[trackingIssue]}
+                    </Text>
+                  )}
                 </View>
               </View>
               <View
                 style={[
                   styles.statusDot,
-                  { backgroundColor: isTracking ? colors.success : colors.textMuted },
+                  {
+                    backgroundColor: isTracking
+                      ? colors.success
+                      : trackingIssue
+                      ? colors.error
+                      : colors.textMuted,
+                  },
                 ]}
               />
             </View>
@@ -471,6 +492,12 @@ function getStyles(colors: ThemeColors) {
     color: colors.textMuted,
     fontSize: FontSize.xs,
     marginTop: 2,
+  },
+  settingProblem: {
+    color: colors.error,
+    fontSize: FontSize.xs,
+    lineHeight: 16,
+    marginTop: 4,
   },
   modeGroup: {
     marginBottom: Spacing.sm,

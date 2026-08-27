@@ -15,13 +15,15 @@ import {
   getActiveTrackingMode,
 } from '../services/locationTask';
 import { useAuth } from '../hooks/useAuth';
-import { TrackingMode } from '../types';
+import { TrackingMode, TrackingIssue } from '../types';
 
 interface LocationContextType {
   currentLocation: Location.LocationObject | null;
   batteryLevel: number | null;
   /** The mode the OS is actually running, null when nothing is tracking. */
   activeMode: TrackingMode | null;
+  /** Why tracking is off despite being switched on; null when there is no problem. */
+  trackingIssue: TrackingIssue | null;
   isTracking: boolean;
   permissionGranted: boolean | null;
   stopTracking: () => Promise<void>;
@@ -36,6 +38,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     useState<Location.LocationObject | null>(null);
   const [batteryLevel, setBatteryLevel] = useState<number | null>(null);
   const [activeMode, setActiveMode] = useState<TrackingMode | null>(null);
+  const [trackingIssue, setTrackingIssue] = useState<TrackingIssue | null>(null);
   const [permissionGranted, setPermissionGranted] = useState<boolean | null>(null);
 
   // Check permissions on mount
@@ -60,8 +63,10 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     if (!user || !permissionGranted) return;
     let cancelled = false;
 
-    applyTrackingMode(sharingEnabled ? desiredMode : null).then((mode) => {
-      if (!cancelled) setActiveMode(mode);
+    applyTrackingMode(sharingEnabled ? desiredMode : null).then((status) => {
+      if (cancelled) return;
+      setActiveMode(status.mode);
+      setTrackingIssue(status.issue);
     });
 
     return () => {
@@ -102,6 +107,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const stopTracking = useCallback(async () => {
     await applyTrackingMode(null);
     setActiveMode(null);
+    setTrackingIssue(null);
   }, []);
 
   return (
@@ -110,6 +116,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         currentLocation,
         batteryLevel,
         activeMode,
+        trackingIssue,
         isTracking: activeMode !== null,
         permissionGranted,
         stopTracking,
