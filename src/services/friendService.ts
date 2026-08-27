@@ -1,42 +1,96 @@
-// ===========================
-// Friend Service
-// ===========================
 
 import {
   doc,
   setDoc,
+  getDoc,
   deleteDoc,
   collection,
-  getDocs,
   onSnapshot,
   Unsubscribe,
   query,
   orderBy,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { FriendEntry } from '../types';
+import { FriendEntry, FriendRequest } from '../types';
 
 /**
- * Add a friend connection (bidirectional).
- * Both users can see each other's location.
+ * Send a friend request to another user.
+ *
+ * Requests are one-way on purpose: seeing someone's location requires them to
+ * accept, so knowing a share code alone is not enough.
  */
-export async function addFriend(
+export async function sendFriendRequest(
+  fromUid: string,
+  fromDisplayName: string,
+  targetUid: string
+): Promise<void> {
+  await setDoc(doc(db, 'friendRequests', targetUid, 'incoming', fromUid), {
+    fromUid,
+    fromDisplayName,
+    createdAt: Date.now(),
+  });
+}
+
+/**
+ * Whether a request from `fromUid` is already waiting for `targetUid`.
+ */
+export async function hasPendingRequest(
+  fromUid: string,
+  targetUid: string
+): Promise<boolean> {
+  const snap = await getDoc(
+    doc(db, 'friendRequests', targetUid, 'incoming', fromUid)
+  );
+  return snap.exists();
+}
+
+/**
+ * Subscribe to the requests waiting for a user.
+ */
+export function subscribeFriendRequests(
+  uid: string,
+  callback: (requests: FriendRequest[]) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, 'friendRequests', uid, 'incoming'),
+    orderBy('createdAt', 'desc')
+  );
+
+  return onSnapshot(q, (snapshot) => {
+    callback(snapshot.docs.map((docSnap) => docSnap.data() as FriendRequest));
+  });
+}
+
+/**
+ * Accept a request: link both users, then drop the request.
+ */
+export async function acceptFriendRequest(
   myUid: string,
-  friendUid: string
+  fromUid: string
 ): Promise<void> {
   const now = Date.now();
 
-  // Add friend to my list
-  await setDoc(doc(db, 'friends', myUid, 'list', friendUid), {
-    friendUid,
+  await setDoc(doc(db, 'friends', myUid, 'list', fromUid), {
+    friendUid: fromUid,
     createdAt: now,
   });
 
-  // Add me to friend's list (bidirectional)
-  await setDoc(doc(db, 'friends', friendUid, 'list', myUid), {
+  await setDoc(doc(db, 'friends', fromUid, 'list', myUid), {
     friendUid: myUid,
     createdAt: now,
   });
+
+  await deleteDoc(doc(db, 'friendRequests', myUid, 'incoming', fromUid));
+}
+
+/**
+ * Decline a request without linking anyone.
+ */
+export async function declineFriendRequest(
+  myUid: string,
+  fromUid: string
+): Promise<void> {
+  await deleteDoc(doc(db, 'friendRequests', myUid, 'incoming', fromUid));
 }
 
 /**
@@ -46,24 +100,8 @@ export async function removeFriend(
   myUid: string,
   friendUid: string
 ): Promise<void> {
-  // Remove from my list
   await deleteDoc(doc(db, 'friends', myUid, 'list', friendUid));
-
-  // Remove from friend's list
   await deleteDoc(doc(db, 'friends', friendUid, 'list', myUid));
-}
-
-/**
- * Get all friend UIDs for a user.
- */
-export async function getFriends(uid: string): Promise<FriendEntry[]> {
-  const q = query(
-    collection(db, 'friends', uid, 'list'),
-    orderBy('createdAt', 'desc')
-  );
-  const snapshot = await getDocs(q);
-
-  return snapshot.docs.map((docSnap) => docSnap.data() as FriendEntry);
 }
 
 /**

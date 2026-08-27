@@ -1,6 +1,3 @@
-// ===========================
-// KaiLocate Type Definitions
-// ===========================
 
 export interface UserProfile {
   uid: string;
@@ -20,6 +17,12 @@ export interface LocationData {
 
 export interface FriendEntry {
   friendUid: string;
+  createdAt: number;
+}
+
+export interface FriendRequest {
+  fromUid: string;
+  fromDisplayName: string;
   createdAt: number;
 }
 

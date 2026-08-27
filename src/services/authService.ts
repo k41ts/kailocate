@@ -1,6 +1,3 @@
-// ===========================
-// Auth Service
-// ===========================
 
 import {
   createUserWithEmailAndPassword,
@@ -12,8 +9,11 @@ import {
   signInWithCredential,
 } from 'firebase/auth';
 import { auth } from '../firebase/config';
-import { createUserProfile } from './userService';
-import { generateShareCode } from '../utils/generateShareCode';
+import {
+  createUserProfile,
+  getUserProfile,
+  generateUniqueShareCode,
+} from './userService';
 
 /**
  * Register a new user with email, password, and display name.
@@ -27,13 +27,11 @@ export async function signUp(
   const credential = await createUserWithEmailAndPassword(auth, email, password);
   const user = credential.user;
 
-  // Update Firebase Auth profile
   await updateProfile(user, { displayName });
 
   // Generate unique share code
-  const shareCode = generateShareCode();
+  const shareCode = await generateUniqueShareCode();
 
-  // Create Firestore user profile
   await createUserProfile(user.uid, {
     displayName,
     email,
@@ -65,29 +63,24 @@ export async function resetPassword(email: string): Promise<void> {
 }
 
 /**
- * Sign in with Google Credential.
+ * Sign in with a Google ID token, creating the Firestore profile on first login.
+ *
+ * A profile failure is rethrown rather than logged: without it the account has no
+ * share code and the app cannot function, so the caller must be able to report it.
  */
 export async function signInWithGoogleCredential(idToken: string): Promise<void> {
   const credential = GoogleAuthProvider.credential(idToken);
   const userCredential = await signInWithCredential(auth, credential);
   const user = userCredential.user;
 
-  // If this is a new user, they won't have a profile yet
-  // We can check if profile exists, if not create one
-  try {
-    const { getUserProfile } = await import('./userService');
-    const profile = await getUserProfile(user.uid);
-    if (!profile) {
-      const { generateShareCode } = await import('../utils/generateShareCode');
-      await createUserProfile(user.uid, {
-        displayName: user.displayName || 'Google User',
-        email: user.email || '',
-        shareCode: generateShareCode(),
-        isLocationSharingEnabled: true,
-        createdAt: Date.now(),
-      });
-    }
-  } catch (err) {
-    console.error('Error handling Google sign in profile:', err);
-  }
+  const profile = await getUserProfile(user.uid);
+  if (profile) return;
+
+  await createUserProfile(user.uid, {
+    displayName: user.displayName || 'Google User',
+    email: user.email || '',
+    shareCode: await generateUniqueShareCode(),
+    isLocationSharingEnabled: true,
+    createdAt: Date.now(),
+  });
 }

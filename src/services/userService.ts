@@ -1,6 +1,3 @@
-// ===========================
-// User Service
-// ===========================
 
 import {
   doc,
@@ -14,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { UserProfile } from '../types';
+import { generateShareCode } from '../utils/generateShareCode';
 
 /**
  * Create a user profile document in Firestore.
@@ -76,4 +74,17 @@ export async function updateDisplayName(
   displayName: string
 ): Promise<void> {
   await updateDoc(doc(db, 'users', uid), { displayName });
+}
+
+/**
+ * Generate a share code that no other user holds yet.
+ * The code space is 32^6, so collisions are rare but not impossible.
+ */
+export async function generateUniqueShareCode(): Promise<string> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = generateShareCode();
+    const existing = await getUserByShareCode(code);
+    if (!existing) return code;
+  }
+  throw new Error('Gagal membuat kode berbagi yang unik. Coba lagi.');
 }

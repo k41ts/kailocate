@@ -1,6 +1,3 @@
-// ===========================
-// KaiLocate Color Palette
-// ===========================
 
 export const DarkColors = {
   // Primary brand colors
@@ -52,6 +49,17 @@ export const DarkColors = {
   gradientDark: ['#0B0D17', '#1A1025'] as [string, string],
   gradientAccent: ['#F72585', '#7209B7'] as [string, string],
   gradientSurface: ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.02)'] as [string, string],
+  gradientScreen: ['#100B29', '#1A1448', '#0F172A', '#020617'] as [string, string, string, string],
+  gradientOverlay: ['rgba(15,23,42,0.9)', 'rgba(2,6,23,0.95)'] as [string, string],
+
+  // Glass surfaces (frosted cards, orbs, insets)
+  orbPrimary: 'rgba(124, 58, 237, 0.4)',
+  orbSecondary: 'rgba(56, 189, 248, 0.25)',
+  glassBorder: 'rgba(255, 255, 255, 0.2)',
+  glassBorderTop: 'rgba(255, 255, 255, 0.4)',
+  glassBorderLeft: 'rgba(255, 255, 255, 0.3)',
+  glassFill: 'rgba(255, 255, 255, 0.1)',
+  glassInset: 'rgba(0, 0, 0, 0.2)',
 
   // Misc
   border: 'rgba(255, 255, 255, 0.15)', // Glassy border
@@ -87,6 +95,17 @@ export const LightColors: typeof DarkColors = {
   // Gradients
   gradientDark: ['#F8F9FA', '#FFFFFF'] as [string, string],
   gradientSurface: ['#FFFFFF', '#F1F3F5'] as [string, string],
+  gradientScreen: ['#FFFFFF', '#F1F5F9', '#F8F9FA', '#EEF2F7'] as [string, string, string, string],
+  gradientOverlay: ['rgba(248,249,250,0.9)', 'rgba(233,236,239,0.95)'] as [string, string],
+
+  // Glass surfaces (frosted cards, orbs, insets)
+  orbPrimary: 'rgba(124, 58, 237, 0.12)',
+  orbSecondary: 'rgba(56, 189, 248, 0.12)',
+  glassBorder: 'rgba(0, 0, 0, 0.08)',
+  glassBorderTop: 'rgba(0, 0, 0, 0.05)',
+  glassBorderLeft: 'rgba(0, 0, 0, 0.06)',
+  glassFill: 'rgba(0, 0, 0, 0.04)',
+  glassInset: 'rgba(0, 0, 0, 0.04)',
 
   // Misc
   border: '#DEE2E6',

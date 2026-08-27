@@ -1,6 +1,3 @@
-// ===========================
-// Location Service
-// ===========================
 
 import {
   doc,
@@ -58,22 +55,3 @@ export function subscribeToLocation(
   });
 }
 
-/**
- * Get multiple users' locations at once.
- */
-export async function getMultipleLocations(
-  uids: string[]
-): Promise<Map<string, LocationData>> {
-  const locations = new Map<string, LocationData>();
-
-  // Fetch in parallel
-  const promises = uids.map(async (uid) => {
-    const location = await getLocation(uid);
-    if (location) {
-      locations.set(uid, location);
-    }
-  });
-
-  await Promise.all(promises);
-  return locations;
-}

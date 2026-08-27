@@ -1,6 +1,3 @@
-// ===========================
-// KaiLocate Theme System
-// ===========================
 
 import { StyleSheet } from 'react-native';
 

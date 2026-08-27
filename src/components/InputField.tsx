@@ -1,8 +1,5 @@
-// ===========================
-// Input Field Component
-// ===========================
 
-import React, { useState } from 'react';
+import { useState } from "react";
 import {
   View,
   TextInput,
@@ -31,7 +28,7 @@ export default function InputField({
   style,
   ...props
 }: InputFieldProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = getStyles(colors);
   const [isFocused, setIsFocused] = useState(false);
   const [isSecure, setIsSecure] = useState(isPassword);

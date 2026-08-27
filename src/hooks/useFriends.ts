@@ -1,29 +1,41 @@
-// ===========================
-// Friends Hook
-// ===========================
 
 import { useState, useEffect, useCallback } from 'react';
-import { subscribeFriends, addFriend as addFriendService, removeFriend as removeFriendService } from '../services/friendService';
+import {
+  subscribeFriends,
+  subscribeFriendRequests,
+  sendFriendRequest,
+  hasPendingRequest,
+  acceptFriendRequest as acceptRequestService,
+  declineFriendRequest as declineRequestService,
+  removeFriend as removeFriendService,
+} from '../services/friendService';
 import { getUserProfile, getUserByShareCode } from '../services/userService';
 import { subscribeToLocation } from '../services/locationService';
 import { useAuth } from './useAuth';
-import { FriendWithDetails, LocationData, FriendEntry } from '../types';
+import {
+  FriendWithDetails,
+  FriendRequest,
+  LocationData,
+  FriendEntry,
+} from '../types';
 import { Unsubscribe } from 'firebase/firestore';
 
 interface UseFriendsResult {
   friends: FriendWithDetails[];
+  requests: FriendRequest[];
   loading: boolean;
-  error: string | null;
   addFriendByCode: (code: string) => Promise<string>;
+  acceptRequest: (fromUid: string) => Promise<void>;
+  declineRequest: (fromUid: string) => Promise<void>;
   removeFriend: (friendUid: string) => Promise<void>;
   refreshFriends: () => void;
 }
 
 export function useFriends(): UseFriendsResult {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const [friends, setFriends] = useState<FriendWithDetails[]>([]);
+  const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -95,7 +107,16 @@ export function useFriends(): UseFriendsResult {
     };
   }, [user, refreshKey]);
 
-  // Add friend by share code
+  // Subscribe to incoming friend requests
+  useEffect(() => {
+    if (!user) {
+      setRequests([]);
+      return;
+    }
+    return subscribeFriendRequests(user.uid, setRequests);
+  }, [user]);
+
+  // Send a friend request by share code
   const addFriendByCode = useCallback(
     async (code: string): Promise<string> => {
       if (!user) throw new Error('Harus login terlebih dahulu');
@@ -122,11 +143,34 @@ export function useFriends(): UseFriendsResult {
         throw new Error('Sudah berteman dengan pengguna ini');
       }
 
-      // Add friend
-      await addFriendService(user.uid, friendProfile.uid);
+      if (await hasPendingRequest(user.uid, friendProfile.uid)) {
+        throw new Error('Permintaan sudah dikirim, tunggu konfirmasi');
+      }
+
+      await sendFriendRequest(
+        user.uid,
+        userProfile?.displayName ?? user.displayName ?? 'Pengguna',
+        friendProfile.uid
+      );
       return friendProfile.displayName;
     },
-    [user, friends]
+    [user, userProfile, friends]
+  );
+
+  const acceptRequest = useCallback(
+    async (fromUid: string) => {
+      if (!user) return;
+      await acceptRequestService(user.uid, fromUid);
+    },
+    [user]
+  );
+
+  const declineRequest = useCallback(
+    async (fromUid: string) => {
+      if (!user) return;
+      await declineRequestService(user.uid, fromUid);
+    },
+    [user]
   );
 
   // Remove friend
@@ -144,9 +188,11 @@ export function useFriends(): UseFriendsResult {
 
   return {
     friends,
+    requests,
     loading,
-    error,
     addFriendByCode,
+    acceptRequest,
+    declineRequest,
     removeFriend,
     refreshFriends,
   };

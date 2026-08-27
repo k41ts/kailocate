@@ -1,8 +1,5 @@
-// ===========================
-// Register Screen
-// ===========================
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -31,7 +28,7 @@ type RegisterScreenProps = {
 };
 
 export default function RegisterScreen({ navigation }: RegisterScreenProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = getStyles(colors);
   const { signUp } = useAuth();
   const [displayName, setDisplayName] = useState('');

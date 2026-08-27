@@ -1,20 +1,17 @@
-// ===========================
-// Background Location Task
-// ===========================
-// 
-// IMPORTANT: This file must be imported at the TOP LEVEL of App.tsx
-// so the task is registered before React renders.
-//
 
 import * as TaskManager from 'expo-task-manager';
 import * as Location from 'expo-location';
 import * as Battery from 'expo-battery';
 import { doc, setDoc } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { db, auth } from '../firebase/config';
 
 export const BACKGROUND_LOCATION_TASK = 'kailocate-background-location';
 
-// Define the background task at module scope
+// The background task runs in a headless JS context where the Firebase SDK may
+// not have restored the session yet, so the signed-in uid is mirrored here.
+export const TRACKED_UID_KEY = '@kailocate_uid';
+
 TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }) => {
   if (error) {
     console.error('[KaiLocate] Background location error:', error.message);
@@ -27,24 +24,25 @@ TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }) => {
 
     if (!location) return;
 
-    // Get current user
-    const user = auth.currentUser;
-    if (!user) {
+    const uid =
+      auth.currentUser?.uid ?? (await AsyncStorage.getItem(TRACKED_UID_KEY));
+    if (!uid) {
+      console.warn('[KaiLocate] No signed-in user, skipping location update');
       return;
     }
 
     try {
-      // Get battery level
       let batteryLevel: number | null = null;
       try {
         batteryLevel = await Battery.getBatteryLevelAsync();
         batteryLevel = Math.round(batteryLevel * 100);
-      } catch {
-        console.log('[KaiLocate] Could not read battery level');
+      } catch (err) {
+        // Battery API is unavailable on some emulators; report unknown instead
+        console.log('[KaiLocate] Could not read battery level:', err);
+        batteryLevel = null;
       }
 
-      // Write to Firestore
-      await setDoc(doc(db, 'locations', user.uid), {
+      await setDoc(doc(db, 'locations', uid), {
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
         batteryLevel,
@@ -87,7 +85,6 @@ export async function startBackgroundLocationTracking(): Promise<boolean> {
       return false;
     }
 
-    // Start tracking
     await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
       accuracy: Location.Accuracy.Balanced,
       timeInterval: 30 * 60 * 1000, // 30 minutes

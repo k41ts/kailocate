@@ -1,8 +1,4 @@
-// ===========================
-// Last Seen Badge Component
-// ===========================
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
@@ -35,7 +31,7 @@ export default function LastSeenBadge({
   timestamp,
   compact = false,
 }: LastSeenBadgeProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = getStyles(colors);
   if (!timestamp) {
     return (
@@ -75,7 +71,7 @@ export default function LastSeenBadge({
   );
 }
 
-function getStyles(colors: ThemeColors) {
+function getStyles(_colors: ThemeColors) {
   return StyleSheet.create({
   badge: {
     flexDirection: 'row',

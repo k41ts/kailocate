@@ -1,13 +1,9 @@
-// ===========================
-// Battery Indicator Component
-// ===========================
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { FontSize, FontWeight, Spacing } from '../constants/theme';
+import { FontSize, FontWeight } from "../constants/theme";
 
 interface BatteryIndicatorProps {
   level: number | null;
@@ -31,7 +27,7 @@ export default function BatteryIndicator({
   level,
   compact = false,
 }: BatteryIndicatorProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = getStyles(colors);
   if (level === null || level === undefined) {
     return (
@@ -59,7 +55,7 @@ export default function BatteryIndicator({
   );
 }
 
-function getStyles(colors: ThemeColors) {
+function getStyles(_colors: ThemeColors) {
   return StyleSheet.create({
   container: {
     flexDirection: 'row',

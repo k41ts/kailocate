@@ -1,16 +1,16 @@
-// ===========================
-// Auth Hook & Provider
-// ===========================
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '../firebase/config';
 import { getUserProfile } from '../services/userService';
 import {
   signIn as authSignIn,
   signUp as authSignUp,
   signOut as authSignOut,
+  resetPassword as authResetPassword,
 } from '../services/authService';
+import { TRACKED_UID_KEY } from '../services/locationTask';
 import { AuthContextType, UserProfile } from '../types';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -35,8 +35,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
+        // Mirror the uid so the background task can write without an active session
+        await AsyncStorage.setItem(TRACKED_UID_KEY, firebaseUser.uid);
         await fetchProfile(firebaseUser.uid);
       } else {
+        await AsyncStorage.removeItem(TRACKED_UID_KEY);
         setUserProfile(null);
       }
       setLoading(false);
@@ -72,7 +75,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetPassword = async (email: string) => {
-    const { resetPassword: authResetPassword } = await import('../services/authService');
     await authResetPassword(email);
   };
 

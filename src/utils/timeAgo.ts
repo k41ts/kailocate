@@ -1,6 +1,3 @@
-// ===========================
-// Time Ago Formatter
-// ===========================
 
 export interface TimeAgoResult {
   text: string;

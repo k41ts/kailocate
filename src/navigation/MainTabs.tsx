@@ -1,15 +1,10 @@
-// ===========================
-// Main Tabs Navigator
-// ===========================
 
-import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { FontSize, FontWeight, Spacing, Shadow } from '../constants/theme';
+import { FontSize, FontWeight } from "../constants/theme";
 import { MainTabParamList } from '../types';
 import HomeMapScreen from '../screens/HomeMapScreen';
 import FriendsScreen from '../screens/FriendsScreen';
@@ -18,6 +13,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
+
+type TabStyles = ReturnType<typeof getStyles>;
+
+/**
+ * The three tabs differ only by label and icon, so their options are built here.
+ * The icon name gains an "-outline" suffix while the tab is not focused.
+ */
+function tabOptions(styles: TabStyles, label: string, icon: 'map' | 'people' | 'settings') {
+  return {
+    tabBarLabel: label,
+    tabBarIcon: ({ color, focused }: { color: string; focused: boolean }) => (
+      <View style={focused ? styles.activeIconContainer : undefined}>
+        <Ionicons name={focused ? icon : `${icon}-outline`} size={24} color={color} />
+      </View>
+    ),
+  };
+}
 
 export default function MainTabs() {
   const { colors, isDark } = useTheme();
@@ -52,50 +64,17 @@ export default function MainTabs() {
       <Tab.Screen
         name="HomeMap"
         component={HomeMapScreen}
-        options={{
-          tabBarLabel: 'Peta',
-          tabBarIcon: ({ color, size, focused }) => (
-            <View style={focused ? styles.activeIconContainer : undefined}>
-              <Ionicons
-                name={focused ? 'map' : 'map-outline'}
-                size={24}
-                color={color}
-              />
-            </View>
-          ),
-        }}
+        options={tabOptions(styles, 'Peta', 'map')}
       />
       <Tab.Screen
         name="Friends"
         component={FriendsScreen}
-        options={{
-          tabBarLabel: 'Teman',
-          tabBarIcon: ({ color, size, focused }) => (
-            <View style={focused ? styles.activeIconContainer : undefined}>
-              <Ionicons
-                name={focused ? 'people' : 'people-outline'}
-                size={24}
-                color={color}
-              />
-            </View>
-          ),
-        }}
+        options={tabOptions(styles, 'Teman', 'people')}
       />
       <Tab.Screen
         name="Settings"
         component={SettingsScreen}
-        options={{
-          tabBarLabel: 'Pengaturan',
-          tabBarIcon: ({ color, size, focused }) => (
-            <View style={focused ? styles.activeIconContainer : undefined}>
-              <Ionicons
-                name={focused ? 'settings' : 'settings-outline'}
-                size={24}
-                color={color}
-              />
-            </View>
-          ),
-        }}
+        options={tabOptions(styles, 'Pengaturan', 'settings')}
       />
     </Tab.Navigator>
   );

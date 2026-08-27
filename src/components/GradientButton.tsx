@@ -1,8 +1,4 @@
-// ===========================
-// Gradient Button Component
-// ===========================
 
-import React from 'react';
 import {
   TouchableOpacity,
   Text,
@@ -10,7 +6,6 @@ import {
   ActivityIndicator,
   ViewStyle,
   TextStyle,
-  View,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
@@ -92,7 +87,7 @@ export default function GradientButton({
   );
 }
 
-function getStyles(colors: ThemeColors) {
+function getStyles(_colors: ThemeColors) {
   return StyleSheet.create({
     wrapper: {
       borderRadius: BorderRadius.full,

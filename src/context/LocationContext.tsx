@@ -1,18 +1,22 @@
-// ===========================
-// Location Hook
-// ===========================
 
-import { useState, useEffect, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
 import * as Location from 'expo-location';
 import * as Battery from 'expo-battery';
 import { updateLocation } from '../services/locationService';
 import {
+  BACKGROUND_LOCATION_TASK,
   startBackgroundLocationTracking,
   stopBackgroundLocationTracking,
 } from '../services/locationTask';
-import { useAuth } from './useAuth';
+import { useAuth } from '../hooks/useAuth';
 
-interface UseLocationResult {
+interface LocationContextType {
   currentLocation: Location.LocationObject | null;
   batteryLevel: number | null;
   isTracking: boolean;
@@ -22,7 +26,9 @@ interface UseLocationResult {
   refreshLocation: () => Promise<void>;
 }
 
-export function useLocation(): UseLocationResult {
+const LocationContext = createContext<LocationContextType | undefined>(undefined);
+
+export function LocationProvider({ children }: { children: React.ReactNode }) {
   const { user, userProfile } = useAuth();
   const [currentLocation, setCurrentLocation] =
     useState<Location.LocationObject | null>(null);
@@ -30,7 +36,6 @@ export function useLocation(): UseLocationResult {
   const [isTracking, setIsTracking] = useState(false);
   const [permissionGranted, setPermissionGranted] = useState<boolean | null>(null);
 
-  // Check permissions on mount
   useEffect(() => {
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -38,7 +43,22 @@ export function useLocation(): UseLocationResult {
     })();
   }, []);
 
-  // Get current location and battery
+  // Reflect tracking that a previous session already started
+  useEffect(() => {
+    (async () => {
+      try {
+        const started = await Location.hasStartedLocationUpdatesAsync(
+          BACKGROUND_LOCATION_TASK
+        );
+        setIsTracking(started);
+      } catch (err) {
+        // The task is not registered on this platform, so nothing is running
+        console.log('[KaiLocate] Could not read tracking state:', err);
+        setIsTracking(false);
+      }
+    })();
+  }, []);
+
   const refreshLocation = useCallback(async () => {
     try {
       const location = await Location.getCurrentPositionAsync({
@@ -68,7 +88,6 @@ export function useLocation(): UseLocationResult {
     }
   }, [user, userProfile?.isLocationSharingEnabled]);
 
-  // Start background tracking
   const startTracking = useCallback(async () => {
     const success = await startBackgroundLocationTracking();
     setIsTracking(success);
@@ -79,7 +98,6 @@ export function useLocation(): UseLocationResult {
     }
   }, [refreshLocation]);
 
-  // Stop background tracking
   const stopTracking = useCallback(async () => {
     await stopBackgroundLocationTracking();
     setIsTracking(false);
@@ -92,13 +110,30 @@ export function useLocation(): UseLocationResult {
     }
   }, [user, userProfile?.isLocationSharingEnabled, permissionGranted, startTracking]);
 
-  return {
-    currentLocation,
-    batteryLevel,
-    isTracking,
-    permissionGranted,
-    startTracking,
-    stopTracking,
-    refreshLocation,
-  };
+  return (
+    <LocationContext.Provider
+      value={{
+        currentLocation,
+        batteryLevel,
+        isTracking,
+        permissionGranted,
+        startTracking,
+        stopTracking,
+        refreshLocation,
+      }}
+    >
+      {children}
+    </LocationContext.Provider>
+  );
+}
+
+/**
+ * Hook to access the shared location state and actions.
+ */
+export function useLocation(): LocationContextType {
+  const context = useContext(LocationContext);
+  if (!context) {
+    throw new Error('useLocation must be used within a LocationProvider');
+  }
+  return context;
 }

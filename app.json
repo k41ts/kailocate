@@ -27,11 +27,6 @@
       }
     },
     "android": {
-      "config": {
-        "googleMaps": {
-          "apiKey": "AIzaSyA23LwGa1iPLqH3iqTDaQloxCe7gtkKqOk"
-        }
-      },
       "adaptiveIcon": {
         "backgroundColor": "#0F0F1A",
         "foregroundImage": "./assets/icon.png"

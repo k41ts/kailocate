@@ -1,11 +1,7 @@
-// ===========================
-// Loading Screen Component
-// ===========================
 
-import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing, Image } from 'react-native';
+import { useEffect, useRef } from "react";
+import { Text, StyleSheet, Animated, Easing, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
 import { FontSize, FontWeight } from '../constants/theme';

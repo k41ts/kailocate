@@ -1,33 +1,34 @@
-// ===========================
-// Firebase Configuration
-// ===========================
-// 
-// INSTRUCTIONS:
-// 1. Go to https://console.firebase.google.com/
-// 2. Create a new project (or use existing)
-// 3. Add a Web App to your project
-// 4. Copy the config object below
-// 5. Enable Email/Password in Authentication → Sign-in method
-// 6. Create Cloud Firestore database (Start in Test Mode)
-//
 
+import Constants from 'expo-constants';
 import { initializeApp, getApps } from 'firebase/app';
-import { initializeAuth, getAuth } from 'firebase/auth';
-// @ts-ignore - React Native persistence adapter
-import { getReactNativePersistence as getRNPersistence } from 'firebase/auth';
+import {
+  initializeAuth,
+  getAuth,
+  // @ts-ignore - React Native persistence adapter is untyped in the web SDK
+  getReactNativePersistence as getRNPersistence,
+} from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// ⚠️ Replace with your Firebase project config
-const firebaseConfig = {
-  apiKey: "AIzaSyBlau-OvErCU3YsdLEkTDeEwmyW-qy4C-Y",
-  authDomain: "kailocate.firebaseapp.com",
-  projectId: "kailocate",
-  storageBucket: "kailocate.firebasestorage.app",
-  messagingSenderId: "881496847703",
-  appId: "1:881496847703:web:ebb3a5fb8ed06722b97a12",
-  measurementId: "G-947YRT9JK0"
-};
+interface FirebaseConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket: string;
+  messagingSenderId: string;
+  appId: string;
+  measurementId?: string;
+}
+
+const firebaseConfig = Constants.expoConfig?.extra?.firebase as
+  | FirebaseConfig
+  | undefined;
+
+if (!firebaseConfig?.apiKey) {
+  throw new Error(
+    'Firebase config missing. Check extra.firebase in app.config.ts.'
+  );
+}
 
 // Initialize Firebase (prevent duplicate initialization)
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
@@ -43,7 +44,6 @@ try {
   auth = getAuth(app);
 }
 
-// Initialize Firestore
 const db = getFirestore(app);
 
 export { app, auth, db };

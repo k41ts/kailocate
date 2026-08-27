@@ -1,0 +1,63 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isFriendOf(uid) {
+      return signedIn() && exists(
+        /databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid)
+      );
+    }
+
+    function hasRequestFrom(ownerUid) {
+      return signedIn() && exists(
+        /databases/$(database)/documents/friendRequests/$(request.auth.uid)/incoming/$(ownerUid)
+      );
+    }
+
+    // Profiles are readable by any signed-in user because adding a friend
+    // requires looking someone up by their share code.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update, delete: if isSelf(uid);
+    }
+
+    // Coordinates are the sensitive part: only the owner and accepted friends.
+    match /locations/{uid} {
+      allow read: if isSelf(uid) || isFriendOf(uid);
+      allow write: if isSelf(uid);
+    }
+
+    match /friends/{ownerUid}/list/{friendUid} {
+      allow read: if isSelf(ownerUid);
+
+      // Writing into someone else's list is only allowed as the other half of
+      // accepting their request, and only for your own entry.
+      allow create: if isSelf(ownerUid)
+                    || (isSelf(friendUid) && hasRequestFrom(ownerUid));
+
+      // Either side may unfriend, which removes both entries.
+      allow delete: if isSelf(ownerUid) || isSelf(friendUid);
+    }
+
+    match /friendRequests/{targetUid}/incoming/{fromUid} {
+      // The sender may read and cancel their own request; the target sees all of theirs.
+      allow get: if isSelf(targetUid) || isSelf(fromUid);
+      allow list: if isSelf(targetUid);
+      allow delete: if isSelf(targetUid) || isSelf(fromUid);
+
+      // Anyone signed in may ask, but only as themselves, and only once:
+      // updates are refused so a pending request cannot be rewritten.
+      allow create: if isSelf(fromUid)
+                    && request.resource.data.fromUid == request.auth.uid;
+    }
+  }
+}

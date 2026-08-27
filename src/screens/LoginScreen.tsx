@@ -1,8 +1,5 @@
-// ===========================
-// Login Screen
-// ===========================
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -15,6 +12,7 @@ import {
   Easing,
   Alert,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -32,15 +30,14 @@ type LoginScreenProps = {
   navigation: NativeStackNavigationProp<AuthStackParamList, 'Login'>;
 };
 
-// Konfigurasi Google Sign-In (Pastikan Anda memasukkan Web Client ID yang valid di bawah ini)
 GoogleSignin.configure({
-  webClientId: '881496847703-mt9q7u9eh1e72pp6t77e2teo3njv1kb7.apps.googleusercontent.com', 
+  webClientId: Constants.expoConfig?.extra?.googleWebClientId,
 });
 
 export default function LoginScreen({ navigation }: LoginScreenProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = getStyles(colors);
-  const { signIn, resetPassword } = useAuth();
+  const { signIn, resetPassword, refreshProfile } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);

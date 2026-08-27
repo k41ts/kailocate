@@ -1,8 +1,4 @@
-// ===========================
-// Friend Marker Component
-// ===========================
 
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Marker, Callout } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,34 +8,14 @@ import { BorderRadius, FontSize, FontWeight, Spacing } from '../constants/theme'
 import { FriendWithDetails } from '../types';
 import LastSeenBadge from './LastSeenBadge';
 import BatteryIndicator from './BatteryIndicator';
+import { getAvatarColor, getInitials } from '../utils/avatar';
 
 interface FriendMarkerProps {
   friend: FriendWithDetails;
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
-
-function getAvatarColor(uid: string): string {
-  const colors = [
-    '#6C63FF', '#00D2FF', '#FF6B6B', '#00E676',
-    '#FF9800', '#E040FB', '#448AFF', '#FFD600',
-  ];
-  let hash = 0;
-  for (let i = 0; i < uid.length; i++) {
-    hash = uid.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return colors[Math.abs(hash) % colors.length];
-}
-
 export default function FriendMarker({ friend }: FriendMarkerProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = getStyles(colors);
   if (!friend.location) return null;
 

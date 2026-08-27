@@ -1,6 +1,3 @@
-// ===========================
-// Share Code Generator
-// ===========================
 
 /**
  * Generates a unique 6-character alphanumeric share code.

@@ -1,8 +1,5 @@
-// ===========================
-// Settings Screen
-// ===========================
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -18,11 +15,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import { BorderRadius, FontSize, FontWeight, Spacing, Shadow } from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
-import { useLocation } from '../hooks/useLocation';
+import { useLocation } from '../context/LocationContext';
 import { updateLocationSharingEnabled } from '../services/userService';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
 import ConfirmModal from '../components/ConfirmModal';
+import { getInitials } from '../utils/avatar';
 
 export default function SettingsScreen() {
   const { colors, themeMode, setThemeMode } = useTheme();
@@ -64,7 +62,7 @@ export default function SettingsScreen() {
         await stopTracking();
       }
       await refreshProfile();
-    } catch (err) {
+    } catch (_err) {
       setLocationSharing(!value);
       Alert.alert('Gagal', 'Gagal mengubah pengaturan berbagi lokasi');
     }
@@ -89,15 +87,6 @@ export default function SettingsScreen() {
       setCodeCopied(true);
       setTimeout(() => setCodeCopied(false), 2000);
     }
-  };
-
-  const getInitials = (name: string): string => {
-    return name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
   };
 
   return (

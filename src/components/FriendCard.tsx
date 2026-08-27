@@ -1,8 +1,4 @@
-// ===========================
-// Friend Card Component - Liquid Glass Redesign
-// ===========================
 
-import React from 'react';
 import {
   View,
   Text,
@@ -14,45 +10,20 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { BorderRadius, FontSize, FontWeight, Spacing, Shadow } from '../constants/theme';
+import { FontSize, Spacing } from '../constants/theme';
 import { FriendWithDetails } from '../types';
 import LastSeenBadge from './LastSeenBadge';
 import BatteryIndicator from './BatteryIndicator';
+import { getAvatarColor, getInitials } from '../utils/avatar';
 
 interface FriendCardProps {
   friend: FriendWithDetails;
   onRemove: (uid: string) => void;
-  onLocate?: (friend: FriendWithDetails) => void;
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
-
-function getAvatarColor(uid: string): string {
-  const colors = [
-    '#6366F1', '#3B82F6', '#EC4899', '#10B981',
-    '#F59E0B', '#8B5CF6', '#06B6D4', '#F43F5E',
-  ];
-  let hash = 0;
-  for (let i = 0; i < uid.length; i++) {
-    hash = uid.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return colors[Math.abs(hash) % colors.length];
-}
-
-export default function FriendCard({
-  friend,
-  onRemove,
-  onLocate,
-}: FriendCardProps) {
+export default function FriendCard({ friend, onRemove }: FriendCardProps) {
   const { colors } = useTheme();
-  const styles = getStyles();
+  const styles = getStyles(colors);
 
   const handleRemove = () => {
     Alert.alert(
@@ -73,14 +44,14 @@ export default function FriendCard({
 
   return (
     <LinearGradient
-      colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.02)']}
+      colors={colors.gradientSurface}
       style={styles.card}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
     >
       {/* Glow Effect behind avatar */}
       <View style={[styles.avatarGlow, { backgroundColor: avatarColor }]} />
-      
+
       {/* Avatar */}
       <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
         <Text style={styles.avatarText}>{getInitials(friend.displayName)}</Text>
@@ -108,27 +79,14 @@ export default function FriendCard({
       </View>
 
       {/* Actions */}
-      <View style={styles.actions}>
-        {friend.location && onLocate && (
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={() => onLocate(friend)}
-          >
-            <Ionicons name="navigate" size={18} color="#38BDF8" />
-          </TouchableOpacity>
-        )}
-        <TouchableOpacity
-          style={styles.actionButtonDanger}
-          onPress={handleRemove}
-        >
-          <Ionicons name="close-circle" size={20} color="#F87171" />
-        </TouchableOpacity>
-      </View>
+      <TouchableOpacity style={styles.actionButtonDanger} onPress={handleRemove}>
+        <Ionicons name="close-circle" size={20} color={colors.error} />
+      </TouchableOpacity>
     </LinearGradient>
   );
 }
 
-function getStyles() {
+function getStyles(colors: ThemeColors) {
   return StyleSheet.create({
   card: {
     flexDirection: 'row',
@@ -137,9 +95,9 @@ function getStyles() {
     padding: Spacing.md,
     marginBottom: Spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    borderTopColor: 'rgba(255,255,255,0.3)',
-    borderLeftColor: 'rgba(255,255,255,0.2)',
+    borderColor: colors.glassBorder,
+    borderTopColor: colors.glassBorderTop,
+    borderLeftColor: colors.glassBorderLeft,
     overflow: 'visible', // allow glow to bleed if needed
   },
   avatarGlow: {
@@ -150,7 +108,7 @@ function getStyles() {
     borderRadius: 24,
     opacity: 0.4,
     transform: [{ scale: 1.3 }],
-    shadowColor: '#fff',
+    shadowColor: colors.white,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 1,
     shadowRadius: 15,
@@ -163,10 +121,10 @@ function getStyles() {
     alignItems: 'center',
     marginRight: Spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
+    borderColor: colors.glassBorderLeft,
   },
   avatarText: {
-    color: '#FFFFFF',
+    color: colors.white,
     fontSize: FontSize.lg,
     fontWeight: 'bold',
     letterSpacing: 1,
@@ -178,16 +136,16 @@ function getStyles() {
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.success,
     borderWidth: 2,
-    borderColor: '#0F172A',
+    borderColor: colors.background,
   },
   info: {
     flex: 1,
     gap: 6,
   },
   name: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: FontSize.lg,
     fontWeight: '700',
     letterSpacing: 0.5,
@@ -198,34 +156,20 @@ function getStyles() {
     gap: 8,
   },
   sharingOff: {
-    color: '#94A3B8',
+    color: colors.textMuted,
     fontSize: FontSize.xs,
     fontStyle: 'italic',
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginLeft: Spacing.sm,
-  },
-  actionButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
   },
   actionButtonDanger: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(248,113,113,0.1)',
+    marginLeft: Spacing.sm,
+    backgroundColor: colors.error + '1A',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(248,113,113,0.2)',
+    borderColor: colors.error + '33',
   },
 });
 }

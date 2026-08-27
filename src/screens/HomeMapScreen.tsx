@@ -1,39 +1,36 @@
-// ===========================
-// Home Map Screen
-// ===========================
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
-  Easing,
   Dimensions,
   FlatList,
   RefreshControl,
-} from 'react-native';
+} from "react-native";
 import MapView, { Region } from 'react-native-maps';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { BorderRadius, FontSize, FontWeight, Spacing, Shadow } from '../constants/theme';
-import { darkMapStyle, lightMapStyle } from '../constants/theme';
+import { BorderRadius, FontSize, FontWeight, Spacing, Shadow, darkMapStyle, lightMapStyle } from "../constants/theme";
 import { useAuth } from '../hooks/useAuth';
-import { useLocation } from '../hooks/useLocation';
+import { useLocation } from '../context/LocationContext';
 import { useFriends } from '../hooks/useFriends';
 import FriendMarker from '../components/FriendMarker';
 import LastSeenBadge from '../components/LastSeenBadge';
 import BatteryIndicator from '../components/BatteryIndicator';
 import { FriendWithDetails } from '../types';
+import { getAvatarColor } from '../utils/avatar';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BOTTOM_SHEET_MIN = 60; // Lowered because it now sits above the tab bar
 const BOTTOM_SHEET_MAX = SCREEN_HEIGHT * 0.45;
+const TAB_BAR_CLEARANCE = 90; // floating tab bar height plus its margin
+const SHEET_OFFSET = TAB_BAR_CLEARANCE + BOTTOM_SHEET_MIN + 16;
 
 export default function HomeMapScreen() {
   const { colors, isDark } = useTheme();
@@ -165,7 +162,10 @@ export default function HomeMapScreen() {
       </View>
 
       {/* My location button */}
-      <TouchableOpacity style={styles.myLocationButton} onPress={goToMyLocation}>
+      <TouchableOpacity
+        style={[styles.myLocationButton, { bottom: insets.bottom + SHEET_OFFSET }]}
+        onPress={goToMyLocation}
+      >
         <Ionicons name="navigate" size={22} color={colors.primary} />
       </TouchableOpacity>
 
@@ -175,7 +175,7 @@ export default function HomeMapScreen() {
           styles.bottomSheet, 
           { 
             height: sheetAnim, 
-            bottom: insets.bottom + 90 // Sits 10px above the floating tab bar
+            bottom: insets.bottom + TAB_BAR_CLEARANCE
           }
         ]}
       >
@@ -259,19 +259,7 @@ export default function HomeMapScreen() {
   );
 }
 
-function getAvatarColor(uid: string): string {
-  const colors = [
-    '#6C63FF', '#00D2FF', '#FF6B6B', '#00E676',
-    '#FF9800', '#E040FB', '#448AFF', '#FFD600',
-  ];
-  let hash = 0;
-  for (let i = 0; i < uid.length; i++) {
-    hash = uid.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return colors[Math.abs(hash) % colors.length];
-}
-
-function getStyles(colors: ThemeColors, isDark: boolean) {
+function getStyles(colors: ThemeColors, _isDark: boolean) {
   return StyleSheet.create({
   container: {
     flex: 1,
@@ -327,7 +315,6 @@ function getStyles(colors: ThemeColors, isDark: boolean) {
   myLocationButton: {
     position: 'absolute',
     right: Spacing.lg,
-    bottom: 166, // (insets.bottom + 90) + 60 + 16 (Safe clearance above bottom sheet)
     width: 48,
     height: 48,
     borderRadius: 24,
