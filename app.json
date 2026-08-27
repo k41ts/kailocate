@@ -61,6 +61,12 @@
       ],
       "@react-native-google-signin/google-signin",
       "expo-background-task"
-    ]
+    ],
+    "owner": "k41ts",
+    "extra": {
+      "eas": {
+        "projectId": "30635e62-cb9a-42a9-a411-a37abd6d8164"
+      }
+    }
   }
 }
