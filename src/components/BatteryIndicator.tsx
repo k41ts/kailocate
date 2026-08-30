@@ -67,7 +67,7 @@ function getStyles(_colors: ThemeColors) {
     fontWeight: FontWeight.semibold,
   },
   compactText: {
-    fontSize: 9,
+    fontSize: FontSize.xxs,
   },
 });
 }

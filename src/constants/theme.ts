@@ -21,6 +21,7 @@ export const BorderRadius = {
 } as const;
 
 export const FontSize = {
+  xxs: 9,
   xs: 10,
   sm: 12,
   md: 14,
@@ -39,6 +40,16 @@ export const FontWeight = {
   bold: '700' as const,
   extrabold: '800' as const,
 };
+
+// Screen chrome that has to line up across tabs. Header offsets are measured
+// from the safe-area inset rather than baked in, so a notch does not push the
+// title of one screen down further than the next.
+export const Layout = {
+  /** Gap between the safe-area top and a screen's title row. */
+  headerTop: Spacing.base,
+  /** Height of the map's floating status pills, used to stack below them. */
+  statusRowHeight: 32,
+} as const;
 
 export const Shadow = StyleSheet.create({
   sm: {

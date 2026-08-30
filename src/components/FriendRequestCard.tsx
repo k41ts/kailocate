@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { FontSize, Spacing } from '../constants/theme';
+import { FontSize, FontWeight, Spacing } from '../constants/theme';
 import { FriendRequest } from '../types';
 import { getAvatarColor, getInitials } from '../utils/avatar';
 
@@ -78,13 +78,13 @@ function getStyles(colors: ThemeColors) {
     avatarText: {
       color: colors.white,
       fontSize: FontSize.md,
-      fontWeight: 'bold',
+      fontWeight: FontWeight.bold,
     },
     name: {
       flex: 1,
       color: colors.text,
       fontSize: FontSize.md,
-      fontWeight: '600',
+      fontWeight: FontWeight.semibold,
     },
     decline: {
       width: 40,

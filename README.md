@@ -101,6 +101,39 @@ Data Firestore:
 | `friends/{uid}/list/{friendUid}` | daftar teman (dua arah) |
 | `friendRequests/{targetUid}/incoming/{fromUid}` | permintaan yang belum dijawab |
 
+## Metode masuk
+
+Satu akun KaiLocate bisa punya dua metode masuk sekaligus: email/password dan
+Google. Tab Pengaturan > **Metode Masuk** menghubungkan atau melepas keduanya
+lewat `linkWithCredential` / `unlink`, dan menolak melepas yang terakhir tersisa
+supaya akunnya tidak terkunci.
+
+Beberapa hal yang perlu diingat:
+
+- Menghubungkan Google memaksa pemilih akun muncul (`getGoogleIdToken(true)`),
+  karena tanpa itu Google langsung mengembalikan akun yang terakhir dipakai.
+- Akun yang lahir dari Google belum punya password. Tambahkan password dulu
+  kalau mau melepas Google-nya — alamatnya mengikuti email akun, tidak bisa
+  dipilih.
+- Keluar dari aplikasi ikut memanggil `GoogleSignin.signOut()`. Tanpa itu sesi
+  Google native tetap hidup dan tombol "Masuk dengan Google" berikutnya diam-diam
+  memakai akun yang sama.
+- Ganti email hanya berlaku untuk metode email/password, dan alamat barunya baru
+  aktif setelah tautan konfirmasi dibuka. Dokumen `users/{uid}.email` menyusul
+  saat login berikutnya.
+
+## Data teman yang tetap hidup
+
+`useFriends` memasang dua listener untuk tiap teman: satu ke `users/{uid}` dan
+satu ke `locations/{uid}`. Keduanya dipasang untuk **semua** teman, termasuk yang
+sedang tidak berbagi.
+
+Ini penting: profil teman dulu hanya dibaca sekali (`getDoc`) saat daftar teman
+berubah, dan langganan lokasi hanya dipasang kalau saat itu
+`isLocationSharingEnabled` bernilai true. Akibatnya flag itu membeku — teman yang
+mematikan lokasi lalu menyalakannya lagi tidak pernah muncul kembali sampai
+aplikasi dijalankan ulang, karena tidak ada apa pun yang membaca ulang profilnya.
+
 ## Mode pelacakan lokasi
 
 Ada dua mode, dipilih di tab Pengaturan dan disimpan di `users/{uid}.trackingMode`.
@@ -116,6 +149,24 @@ mode sekaligus dan membuat teman berhenti berlangganan lokasimu.
 `LocationContext` yang menerapkan mode: profil Firestore adalah sumber
 kebenarannya, dan tiap kali `isLocationSharingEnabled` atau `trackingMode`
 berubah, `applyTrackingMode()` menyetel ulang task di OS.
+
+### Task yang mati diam-diam
+
+`hasStartedLocationUpdatesAsync()` hanya melaporkan bahwa **pendaftarannya** ada,
+bukan bahwa task-nya masih hidup. Task-nya bisa mati — dibunuh battery manager
+bawaan OEM, hilang saat aplikasi di-update, atau ikut ter-reap bersama proses —
+sementara pendaftarannya tetap tinggal. Dulu `startLiveTracking()` percaya flag
+itu dan langsung `return`, jadi aplikasi menampilkan "pelacakan berjalan" dengan
+titik hijau padahal perangkatnya sudah berhari-hari tidak mengirim apa pun.
+
+Karena itu tiap tulisan lokasi menyetempel `@kailocate_last_write` lewat
+`updateLocation()` — satu-satunya jalur tulis, foreground maupun headless. Kalau
+mode `live` mengaku berjalan tapi stempelnya lebih tua dari lima kali interval,
+task-nya dihentikan dan dinyalakan ulang. Stempel yang sama tampil di Pengaturan
+sebagai "Terakhir dikirim", supaya kondisi ini terlihat, bukan tersembunyi.
+
+Pengecekannya ikut berjalan tiap aplikasi kembali ke foreground, karena di situlah
+task yang mati saat di background paling mungkin ketahuan.
 
 ### Catatan penting soal background task
 
@@ -133,6 +184,37 @@ lebih awal. Di iOS eksekusinya best-effort dan sering ditunda ke jendela malam.
 
 Kedua mode butuh izin lokasi **"Izinkan sepanjang waktu"**. Di Android 11+ izin
 itu tidak bisa diminta langsung — sistem mengarahkan pengguna ke Settings.
+
+### GPS mati
+
+Izin yang sudah diberikan tidak ada gunanya kalau layanan lokasi HP-nya mati,
+dan keduanya butuh instruksi yang berbeda. `areLocationServicesEnabled()`
+memisahkan keduanya, dan kondisi itu muncul sebagai `TrackingIssue`
+`services-disabled` plus banner di peta.
+
+Saklar GPS bisa diubah dari panel notifikasi tanpa aplikasi ditutup, jadi
+statusnya dibaca ulang tiap aplikasi kembali ke foreground dan tiap pembacaan
+lokasi gagal. Di Android, tombol "Nyalakan GPS" memakai
+`enableNetworkProviderAsync()` sehingga dialog sistem muncul di dalam aplikasi;
+iOS tidak punya padanannya dan hanya melaporkan status.
+
+### GPS teman yang mati
+
+Teman hanya pernah melihat tulisan. Perangkat dengan lokasi dimatikan tidak
+menulis apa-apa, dan diam itu tidak bisa dibedakan dari baterai habis atau sinyal
+hilang. Karena itu keadaannya sendiri ikut ditulis: `locations/{uid}` punya field
+`servicesEnabled`, disetel `true` tiap kali ada posisi baru (bisa dapat fix berarti
+GPS-nya hidup) dan `false` lewat `updateLocationServiceState()` saat saklarnya mati
+— menulis field itu tetap bisa walau tidak ada fix sama sekali.
+
+Field-nya opsional dan hanya dipercaya kalau isinya persis `false`. Dokumen yang
+ditulis sebelum ini ada tidak punya field tersebut, dan ketiadaannya tidak boleh
+dibaca sebagai kabar buruk.
+
+`updateLocationServiceState()` sengaja memakai `updateDoc`, bukan `setDoc` merge:
+merge akan membuat dokumen lokasi tanpa koordinat untuk orang yang belum pernah
+membagikan posisi, dan peta tidak punya apa pun untuk digambar dari situ.
+
 
 ## Lisensi
 

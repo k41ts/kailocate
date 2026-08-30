@@ -4,12 +4,14 @@ import { Marker, Callout } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { BorderRadius, FontSize, FontWeight, Spacing } from '../constants/theme';
+import { BorderRadius, FontSize, FontWeight, Shadow, Spacing } from '../constants/theme';
 import { FriendWithDetails } from '../types';
 import LastSeenBadge from './LastSeenBadge';
 import BatteryIndicator from './BatteryIndicator';
+import GpsOffBadge from './GpsOffBadge';
 import { getAvatarColor, getInitials } from '../utils/avatar';
 import { getFriendLabel } from '../utils/friendName';
+import { hasCoordinates } from '../services/locationService';
 
 interface FriendMarkerProps {
   friend: FriendWithDetails;
@@ -18,10 +20,11 @@ interface FriendMarkerProps {
 export default function FriendMarker({ friend }: FriendMarkerProps) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
-  if (!friend.location) return null;
+  if (!friend.location || !hasCoordinates(friend.location)) return null;
 
   const avatarColor = getAvatarColor(friend.uid);
   const label = getFriendLabel(friend);
+  const gpsOff = friend.location.servicesEnabled === false;
 
   return (
     <Marker
@@ -37,6 +40,12 @@ export default function FriendMarker({ friend }: FriendMarkerProps) {
           <Text style={[styles.markerText, { color: avatarColor }]}>
             {getInitials(label)}
           </Text>
+          {/* Readable at a glance, so a stale pin does not pass for a live one. */}
+          {gpsOff && (
+            <View style={styles.markerWarning}>
+              <Ionicons name="alert" size={10} color={colors.textInverse} />
+            </View>
+          )}
         </View>
         <View style={[styles.markerArrow, { borderTopColor: avatarColor }]} />
       </View>
@@ -50,19 +59,18 @@ export default function FriendMarker({ friend }: FriendMarkerProps) {
                 {getInitials(label)}
               </Text>
             </View>
-            <Text style={styles.calloutName}>{label}</Text>
+            <Text style={styles.calloutName} numberOfLines={1}>
+              {label}
+            </Text>
           </View>
+          {/* Both badges draw their own icon, so the row adds none of its own. */}
           <View style={styles.calloutInfo}>
-            <View style={styles.calloutRow}>
-              <Ionicons name="time-outline" size={14} color={colors.textMuted} />
-              <LastSeenBadge timestamp={friend.location.lastUpdated} compact />
-            </View>
-            <View style={styles.calloutRow}>
-              <Ionicons name="battery-half" size={14} color={colors.textMuted} />
-              <BatteryIndicator level={friend.location.batteryLevel} compact />
-            </View>
+            <LastSeenBadge timestamp={friend.location.lastUpdated} compact />
+            <BatteryIndicator level={friend.location.batteryLevel} compact />
           </View>
+          <GpsOffBadge location={friend.location} compact />
         </View>
+        <View style={styles.calloutTail} />
       </Callout>
     </Marker>
   );
@@ -77,19 +85,28 @@ function getStyles(colors: ThemeColors) {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.mapOverlay,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.4,
-    shadowRadius: 4,
-    elevation: 5,
+    ...Shadow.md,
   },
   markerText: {
     fontSize: FontSize.sm,
     fontWeight: FontWeight.bold,
+  },
+  markerWarning: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.warning,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.mapOverlay,
   },
   markerArrow: {
     width: 0,
@@ -102,19 +119,29 @@ function getStyles(colors: ThemeColors) {
     marginTop: -1,
   },
   calloutContainer: {
-    width: 200,
+    width: 216,
+    alignItems: 'center',
   },
   callout: {
-    backgroundColor: colors.surface,
+    width: '100%',
+    backgroundColor: colors.mapOverlay,
     borderRadius: BorderRadius.md,
     padding: Spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    borderColor: colors.mapOverlayBorder,
+    ...Shadow.md,
+  },
+  // Points the bubble at the marker it belongs to.
+  calloutTail: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderTopWidth: 8,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: colors.mapOverlay,
+    marginTop: -1,
   },
   calloutHeader: {
     flexDirection: 'row',
@@ -141,12 +168,10 @@ function getStyles(colors: ThemeColors) {
     flex: 1,
   },
   calloutInfo: {
-    gap: 6,
-  },
-  calloutRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing.sm,
+    marginBottom: Spacing.xs,
   },
 });
 }

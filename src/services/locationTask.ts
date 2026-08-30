@@ -1,16 +1,21 @@
+import { Platform } from 'react-native';
 import * as TaskManager from 'expo-task-manager';
 import * as BackgroundTask from 'expo-background-task';
 import * as Location from 'expo-location';
 import * as Battery from 'expo-battery';
-import { doc, setDoc } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { db, auth } from '../firebase/config';
+import { auth } from '../firebase/config';
+import { updateLocation, getLastWriteAt } from './locationService';
 import { TrackingMode, TrackingIssue, TrackingStatus } from '../types';
 
 export const LIVE_LOCATION_TASK = 'kailocate-background-location';
 export const DAILY_LOCATION_TASK = 'kailocate-daily-location';
 
 export const DEFAULT_TRACKING_MODE: TrackingMode = 'live';
+
+// Balanced settles for city-block precision, which showed up as friends sitting
+// a street or two away from where they actually were.
+export const LOCATION_ACCURACY = Location.Accuracy.High;
 
 const LIVE_INTERVAL_MS = 60 * 1000;
 const DAILY_INTERVAL_MINUTES = 24 * 60;
@@ -19,6 +24,10 @@ const DAILY_INTERVAL_MINUTES = 24 * 60;
 // the handler keeps its own floor to stay at roughly one write per day.
 const DAILY_MIN_GAP_MS = 20 * 60 * 60 * 1000;
 const DAILY_LAST_RUN_KEY = '@kailocate_daily_last_run';
+
+// How far behind live mode may fall before its task counts as dead. Generous
+// against a few missed ticks, short enough that a user notices nothing.
+const LIVE_STALL_MS = 5 * LIVE_INTERVAL_MS;
 
 /**
  * Resolve the signed-in uid inside a headless task.
@@ -47,12 +56,12 @@ async function writeLocation(
   uid: string,
   coords: Location.LocationObjectCoords
 ): Promise<void> {
-  await setDoc(doc(db, 'locations', uid), {
-    latitude: coords.latitude,
-    longitude: coords.longitude,
-    batteryLevel: await readBatteryLevel(),
-    lastUpdated: Date.now(),
-  });
+  await updateLocation(
+    uid,
+    coords.latitude,
+    coords.longitude,
+    await readBatteryLevel()
+  );
 }
 
 TaskManager.defineTask(LIVE_LOCATION_TASK, async ({ data, error }) => {
@@ -91,7 +100,7 @@ async function captureDailyLocation(uid: string): Promise<void> {
   if (Date.now() - lastRun < DAILY_MIN_GAP_MS) return;
 
   const location = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.Balanced,
+    accuracy: LOCATION_ACCURACY,
   });
   await writeLocation(uid, location.coords);
   await AsyncStorage.setItem(DAILY_LAST_RUN_KEY, String(Date.now()));
@@ -114,6 +123,41 @@ TaskManager.defineTask(DAILY_LOCATION_TASK, async () => {
 });
 
 /**
+ * Whether the device's location service itself is switched on.
+ *
+ * This is separate from the app's permission: a granted app on a phone with GPS
+ * turned off produces no fix at all, and the two need different instructions.
+ */
+export async function areLocationServicesEnabled(): Promise<boolean> {
+  try {
+    return await Location.hasServicesEnabledAsync();
+  } catch (err) {
+    console.log('[KaiLocate] Could not read location service state:', err);
+    return false;
+  }
+}
+
+/**
+ * Ask Android to switch location on through its own dialog, so the user does
+ * not have to leave the app. Returns whether the service ended up enabled.
+ *
+ * iOS has no equivalent — location is a Settings-app toggle there — so this
+ * falls back to reporting the current state.
+ */
+export async function promptEnableLocationServices(): Promise<boolean> {
+  if (Platform.OS !== 'android') return areLocationServicesEnabled();
+
+  try {
+    await Location.enableNetworkProviderAsync();
+    return true;
+  } catch (err) {
+    // The user declined the dialog; nothing is broken, location is just still off.
+    console.log('[KaiLocate] Location service prompt declined:', err);
+    return false;
+  }
+}
+
+/**
  * Both modes read location while the app is backgrounded, so both need the
  * "allow all the time" grant. Android asks for it as a second, separate prompt.
  */
@@ -133,15 +177,42 @@ async function ensureLocationPermissions(): Promise<boolean> {
   return true;
 }
 
+/** What stops tracking from starting, checked cheapest and most fixable first. */
+async function preflight(): Promise<TrackingIssue | null> {
+  if (!(await areLocationServicesEnabled())) return 'services-disabled';
+  if (!(await ensureLocationPermissions())) return 'permission-denied';
+  return null;
+}
+
+/**
+ * Whether a live task the OS still lists is actually producing anything.
+ *
+ * `hasStartedLocationUpdatesAsync` only reports that a registration exists. The
+ * task behind it can be dead — killed by an aggressive battery manager, lost
+ * across an app update, or reaped with the process — and the registration
+ * outlives it. Trusting that flag meant the app showed "pelacakan berjalan"
+ * while the device had not published a position for days.
+ */
+async function isLiveTrackingProducing(): Promise<boolean> {
+  const lastWrite = await getLastWriteAt();
+  if (lastWrite === null) return false;
+  return Date.now() - lastWrite < LIVE_STALL_MS;
+}
+
 async function startLiveTracking(): Promise<TrackingIssue | null> {
   try {
     if (await Location.hasStartedLocationUpdatesAsync(LIVE_LOCATION_TASK)) {
-      return null;
+      if (await isLiveTrackingProducing()) return null;
+
+      // Registered but silent: tear it down so the start below is a real restart.
+      console.warn('[KaiLocate] Live tracking stalled, restarting the task');
+      await stopLiveTracking();
     }
-    if (!(await ensureLocationPermissions())) return 'permission-denied';
+    const blocker = await preflight();
+    if (blocker) return blocker;
 
     await Location.startLocationUpdatesAsync(LIVE_LOCATION_TASK, {
-      accuracy: Location.Accuracy.Balanced,
+      accuracy: LOCATION_ACCURACY,
       timeInterval: LIVE_INTERVAL_MS,
       // Android treats time and distance as an AND: leaving distance at 0 keeps
       // updates flowing on the timer even when the user is standing still.
@@ -176,7 +247,8 @@ async function startDailyTracking(): Promise<TrackingIssue | null> {
     if (status === BackgroundTask.BackgroundTaskStatus.Restricted) {
       return 'background-restricted';
     }
-    if (!(await ensureLocationPermissions())) return 'permission-denied';
+    const blocker = await preflight();
+    if (blocker) return blocker;
 
     await BackgroundTask.registerTaskAsync(DAILY_LOCATION_TASK, {
       minimumInterval: DAILY_INTERVAL_MINUTES,

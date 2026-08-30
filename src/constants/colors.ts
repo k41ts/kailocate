@@ -61,6 +61,11 @@ export const DarkColors = {
   glassFill: 'rgba(255, 255, 255, 0.1)',
   glassInset: 'rgba(0, 0, 0, 0.2)',
 
+  // Overlays that sit on top of the map. The map is its own artwork, so these
+  // need far more opacity than the app's other glass to stay readable.
+  mapOverlay: 'rgba(16, 19, 33, 0.92)',
+  mapOverlayBorder: 'rgba(255, 255, 255, 0.18)',
+
   // Misc
   border: 'rgba(255, 255, 255, 0.15)', // Glassy border
   divider: 'rgba(255, 255, 255, 0.08)',
@@ -106,6 +111,8 @@ export const LightColors: typeof DarkColors = {
   glassBorderLeft: 'rgba(0, 0, 0, 0.06)',
   glassFill: 'rgba(0, 0, 0, 0.04)',
   glassInset: 'rgba(0, 0, 0, 0.04)',
+  mapOverlay: 'rgba(255, 255, 255, 0.94)',
+  mapOverlayBorder: 'rgba(0, 0, 0, 0.10)',
 
   // Misc
   border: '#DEE2E6',

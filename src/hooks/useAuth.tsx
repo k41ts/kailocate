@@ -8,6 +8,7 @@ import {
   signUp as authSignUp,
   signOut as authSignOut,
   resetPassword as authResetPassword,
+  syncProfileEmail,
 } from '../services/authService';
 import { AuthContextType, UserProfile } from '../types';
 
@@ -23,8 +24,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const profile = await getUserProfile(uid);
       setUserProfile(profile);
+      return profile;
     } catch (err) {
       console.error('Failed to fetch user profile:', err);
+      return null;
     }
   }, []);
 
@@ -33,7 +36,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
-        await fetchProfile(firebaseUser.uid);
+        const profile = await fetchProfile(firebaseUser.uid);
+        // A verified email change only lands on the Auth record, so the profile
+        // document catches up the first time the new address signs in.
+        try {
+          const changed = await syncProfileEmail(
+            firebaseUser.uid,
+            firebaseUser.email,
+            profile?.email
+          );
+          if (changed) await fetchProfile(firebaseUser.uid);
+        } catch (err) {
+          console.error('Failed to sync profile email:', err);
+        }
       } else {
         setUserProfile(null);
       }

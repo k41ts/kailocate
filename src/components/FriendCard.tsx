@@ -10,10 +10,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { FontSize, Spacing } from '../constants/theme';
+import { FontSize, FontWeight, Spacing } from '../constants/theme';
 import { FriendWithDetails } from '../types';
 import LastSeenBadge from './LastSeenBadge';
 import BatteryIndicator from './BatteryIndicator';
+import GpsOffBadge from './GpsOffBadge';
 import { getAvatarColor, getInitials } from '../utils/avatar';
 import { getFriendLabel } from '../utils/friendName';
 
@@ -81,6 +82,7 @@ export default function FriendCard({ friend, onRemove, onRename }: FriendCardPro
           {friend.location && (
             <BatteryIndicator level={friend.location.batteryLevel} />
           )}
+          <GpsOffBadge location={friend.location} />
         </View>
         {!friend.isLocationSharingEnabled && (
           <Text style={styles.sharingOff}>Berbagi lokasi nonaktif</Text>
@@ -142,7 +144,7 @@ function getStyles(colors: ThemeColors) {
   avatarText: {
     color: colors.white,
     fontSize: FontSize.lg,
-    fontWeight: 'bold',
+    fontWeight: FontWeight.bold,
     letterSpacing: 1,
   },
   onlineIndicator: {
@@ -163,7 +165,7 @@ function getStyles(colors: ThemeColors) {
   name: {
     color: colors.text,
     fontSize: FontSize.lg,
-    fontWeight: '700',
+    fontWeight: FontWeight.bold,
     letterSpacing: 0.5,
   },
   statusRow: {

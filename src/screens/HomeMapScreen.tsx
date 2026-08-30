@@ -16,13 +16,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { BorderRadius, FontSize, FontWeight, Spacing, Shadow, darkMapStyle, lightMapStyle } from "../constants/theme";
+import {
+  BorderRadius,
+  FontSize,
+  FontWeight,
+  Layout,
+  Spacing,
+  Shadow,
+  darkMapStyle,
+  lightMapStyle,
+} from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
 import { useLocation } from '../context/LocationContext';
 import { useFriends } from '../hooks/useFriends';
+import { hasCoordinates } from '../services/locationService';
 import FriendMarker from '../components/FriendMarker';
 import LastSeenBadge from '../components/LastSeenBadge';
 import BatteryIndicator from '../components/BatteryIndicator';
+import GpsOffBadge from '../components/GpsOffBadge';
 import { FriendWithDetails } from '../types';
 import { getAvatarColor } from '../utils/avatar';
 import { getFriendLabel } from '../utils/friendName';
@@ -32,13 +43,16 @@ const BOTTOM_SHEET_MIN = 60; // Lowered because it now sits above the tab bar
 const BOTTOM_SHEET_MAX = SCREEN_HEIGHT * 0.45;
 const TAB_BAR_CLEARANCE = 90; // floating tab bar height plus its margin
 const SHEET_OFFSET = TAB_BAR_CLEARANCE + BOTTOM_SHEET_MIN + 16;
+// Where the status pills end, so the GPS notice stacks directly beneath them.
+const HEADER_HEIGHT = Layout.headerTop + Layout.statusRowHeight + Spacing.base;
 
 export default function HomeMapScreen() {
   const { colors, isDark } = useTheme();
   const styles = getStyles(colors, isDark);
   const insets = useSafeAreaInsets();
   const { userProfile } = useAuth();
-  const { currentLocation, refreshLocation } = useLocation();
+  const { currentLocation, refreshLocation, servicesEnabled, promptEnableServices } =
+    useLocation();
   const { friends, refreshFriends } = useFriends();
 
   const mapRef = useRef<MapView>(null);
@@ -54,18 +68,21 @@ export default function HomeMapScreen() {
     longitudeDelta: 0.05,
   });
 
-  // Update region when current location is available
+  // Centre on the first fix only. The position now refreshes every few seconds
+  // while the app is open, and re-centring on each one would yank the map away
+  // from wherever the user had panned to.
+  const hasCentred = useRef(false);
   useEffect(() => {
-    if (currentLocation) {
-      const newRegion = {
-        latitude: currentLocation.coords.latitude,
-        longitude: currentLocation.coords.longitude,
-        latitudeDelta: 0.02,
-        longitudeDelta: 0.02,
-      };
-      setRegion(newRegion);
-      mapRef.current?.animateToRegion(newRegion, 1000);
-    }
+    if (!currentLocation || hasCentred.current) return;
+    hasCentred.current = true;
+    const newRegion = {
+      latitude: currentLocation.coords.latitude,
+      longitude: currentLocation.coords.longitude,
+      latitudeDelta: 0.02,
+      longitudeDelta: 0.02,
+    };
+    setRegion(newRegion);
+    mapRef.current?.animateToRegion(newRegion, 1000);
   }, [currentLocation]);
 
   const toggleSheet = () => {
@@ -114,7 +131,7 @@ export default function HomeMapScreen() {
   }, [refreshLocation, refreshFriends]);
 
   const friendsWithLocation = friends.filter(
-    (f) => f.location && f.isLocationSharingEnabled
+    (f) => hasCoordinates(f.location) && f.isLocationSharingEnabled
   );
 
   return (
@@ -137,7 +154,7 @@ export default function HomeMapScreen() {
 
       {/* Top status bar */}
       <View style={styles.topBar}>
-        <View style={styles.topBarGradient}>
+        <View style={[styles.topBarGradient, { paddingTop: insets.top + Layout.headerTop }]}>
           <BlurView 
             intensity={80} 
             tint={isDark ? 'dark' : 'light'} 
@@ -148,7 +165,7 @@ export default function HomeMapScreen() {
               <BlurView intensity={100} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
               <Ionicons name="people" size={16} color={colors.secondary} />
               <Text style={styles.statusText}>
-                {friendsWithLocation.length} online
+                {friendsWithLocation.length} berbagi
               </Text>
             </View>
             {userProfile?.isLocationSharingEnabled && (
@@ -161,6 +178,24 @@ export default function HomeMapScreen() {
           </View>
         </View>
       </View>
+
+      {/* GPS off notice */}
+      {servicesEnabled === false && (
+        <TouchableOpacity
+          style={[styles.gpsBanner, { top: insets.top + HEADER_HEIGHT }]}
+          onPress={promptEnableServices}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="warning" size={18} color={colors.warning} />
+          <View style={styles.gpsBannerText}>
+            <Text style={styles.gpsBannerTitle}>GPS mati</Text>
+            <Text style={styles.gpsBannerBody}>
+              Lokasimu berhenti diperbarui. Ketuk untuk menyalakan.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        </TouchableOpacity>
+      )}
 
       {/* My location button */}
       <TouchableOpacity
@@ -240,6 +275,7 @@ export default function HomeMapScreen() {
                       level={item.location?.batteryLevel ?? null}
                       compact
                     />
+                    <GpsOffBadge location={item.location} compact />
                   </View>
                 </View>
                 <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
@@ -281,7 +317,6 @@ function getStyles(colors: ThemeColors, _isDark: boolean) {
     overflow: 'hidden',
   },
   topBarGradient: {
-    paddingTop: 56,
     paddingBottom: Spacing.base,
     paddingHorizontal: Spacing.lg,
   },
@@ -298,7 +333,7 @@ function getStyles(colors: ThemeColors, _isDark: boolean) {
     borderRadius: BorderRadius.full,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.glassFill,
     overflow: 'hidden',
     ...Shadow.glow,
   },
@@ -312,6 +347,34 @@ function getStyles(colors: ThemeColors, _isDark: boolean) {
     height: 8,
     borderRadius: 4,
     backgroundColor: colors.success,
+  },
+  gpsBanner: {
+    position: 'absolute',
+    left: Spacing.lg,
+    right: Spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.base,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.warning + '50',
+    ...Shadow.md,
+  },
+  gpsBannerText: {
+    flex: 1,
+    gap: 2,
+  },
+  gpsBannerTitle: {
+    color: colors.text,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.semibold,
+  },
+  gpsBannerBody: {
+    color: colors.textSecondary,
+    fontSize: FontSize.xs,
   },
   myLocationButton: {
     position: 'absolute',

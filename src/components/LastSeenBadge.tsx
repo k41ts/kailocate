@@ -35,7 +35,7 @@ export default function LastSeenBadge({
   const styles = getStyles(colors);
   if (!timestamp) {
     return (
-      <View style={[styles.badge, { backgroundColor: 'rgba(142,142,154,0.15)' }]}>
+      <View style={[styles.badge, { backgroundColor: colors.glassFill }]}>
         <Ionicons name="help-circle-outline" size={compact ? 10 : 12} color={colors.textMuted} />
         <Text style={[styles.text, compact && styles.compactText, { color: colors.textMuted }]}>
           Tidak diketahui
@@ -91,7 +91,7 @@ function getStyles(_colors: ThemeColors) {
     fontWeight: FontWeight.medium,
   },
   compactText: {
-    fontSize: 9,
+    fontSize: FontSize.xxs,
   },
 });
 }

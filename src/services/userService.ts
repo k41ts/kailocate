@@ -4,10 +4,12 @@ import {
   setDoc,
   getDoc,
   updateDoc,
+  onSnapshot,
   query,
   collection,
   where,
   getDocs,
+  Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { UserProfile, TrackingMode } from '../types';
@@ -32,6 +34,24 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
     return { uid: docSnap.id, ...docSnap.data() } as UserProfile;
   }
   return null;
+}
+
+/**
+ * Watch a user profile.
+ *
+ * A one-off read is not enough for a friend's profile: `isLocationSharingEnabled`
+ * changes on their device long after our friend list last changed, and nothing
+ * else would tell us about it.
+ */
+export function subscribeToUserProfile(
+  uid: string,
+  callback: (profile: UserProfile | null) => void
+): Unsubscribe {
+  return onSnapshot(doc(db, 'users', uid), (docSnap) => {
+    callback(
+      docSnap.exists() ? ({ uid: docSnap.id, ...docSnap.data() } as UserProfile) : null
+    );
+  });
 }
 
 /**
@@ -84,6 +104,13 @@ export async function updateDisplayName(
   displayName: string
 ): Promise<void> {
   await updateDoc(doc(db, 'users', uid), { displayName });
+}
+
+/**
+ * Update the email stored on the profile, mirroring the Auth record.
+ */
+export async function updateEmail(uid: string, email: string): Promise<void> {
+  await updateDoc(doc(db, 'users', uid), { email });
 }
 
 /**

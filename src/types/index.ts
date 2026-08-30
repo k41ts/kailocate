@@ -3,6 +3,7 @@ export type TrackingMode = 'live' | 'daily';
 
 /** Why tracking is not running, so the UI can say more than "off". */
 export type TrackingIssue =
+  | 'services-disabled'
   | 'permission-denied'
   | 'background-restricted'
   | 'start-failed';
@@ -28,6 +29,12 @@ export interface LocationData {
   longitude: number;
   batteryLevel: number | null;
   lastUpdated: number;
+  /**
+   * Whether the owner's device could still read a position when it last
+   * reported in. Absent on documents written before this was tracked, which is
+   * why it is only ever trusted when it is explicitly `false`.
+   */
+  servicesEnabled?: boolean;
 }
 
 export interface FriendEntry {

@@ -9,7 +9,6 @@ import {
   Alert,
   Animated,
   RefreshControl,
-  Modal,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -18,21 +17,23 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors } from '../constants/colors';
-import { BorderRadius, FontSize, Spacing, Shadow } from '../constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BorderRadius, FontSize, FontWeight, Layout, Spacing } from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
 import { useFriends } from '../hooks/useFriends';
 import FriendCard from '../components/FriendCard';
 import InputField from '../components/InputField';
 import GradientButton from '../components/GradientButton';
 import RenameFriendModal from '../components/RenameFriendModal';
+import AlertModal, { AlertTone } from '../components/AlertModal';
 import FriendRequestCard from '../components/FriendRequestCard';
 import { FriendWithDetails } from '../types';
 
-type DialogType = 'success' | 'error';
 
 export default function FriendsScreen() {
   const { colors } = useTheme();
   const styles = getStyles(colors);
+  const insets = useSafeAreaInsets();
   const { userProfile } = useAuth();
   const {
     friends,
@@ -54,8 +55,8 @@ export default function FriendsScreen() {
   const [dialogConfig, setDialogConfig] = useState<{
     title: string;
     message: string;
-    type: DialogType;
-  }>({ title: '', message: '', type: 'success' });
+    tone: AlertTone;
+  }>({ title: '', message: '', tone: 'success' });
 
   // Animations
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -84,12 +85,12 @@ export default function FriendsScreen() {
       setDialogConfig({
         title: 'Terkirim! 🎉',
         message: `Permintaan pertemanan dikirim ke ${name}. Kamu bisa melihat lokasinya setelah permintaan diterima.`,
-        type: 'success',
+        tone: 'success',
       });
       setDialogVisible(true);
       setFriendCode('');
     } catch (err: any) {
-      setDialogConfig({ title: 'Gagal', message: err.message, type: 'error' });
+      setDialogConfig({ title: 'Gagal', message: err.message, tone: 'error' });
       setDialogVisible(true);
     } finally {
       setAddLoading(false);
@@ -161,7 +162,7 @@ export default function FriendsScreen() {
 
       <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { paddingTop: insets.top + Layout.headerTop }]}>
           <Text style={styles.headerTitle}>Teman</Text>
           <Text style={styles.headerSubtitle}>
             <Text style={styles.highlightText}>{friends.length}</Text> teman terhubung
@@ -281,34 +282,13 @@ export default function FriendsScreen() {
         onSubmit={submitRename}
       />
 
-      {/* Custom Liquid Glass Dialog */}
-      <Modal transparent visible={dialogVisible} animationType="fade">
-        <View style={styles.modalOverlay}>
-          <LinearGradient colors={colors.gradientOverlay} style={StyleSheet.absoluteFill} />
-          <LinearGradient
-            colors={colors.gradientSurface}
-            style={styles.dialogGlass}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <View style={styles.dialogIconContainer}>
-              <Ionicons
-                name={dialogConfig.type === 'success' ? 'checkmark-circle' : 'close-circle'}
-                size={56}
-                color={dialogConfig.type === 'success' ? colors.success : colors.error}
-              />
-            </View>
-            <Text style={styles.dialogTitle}>{dialogConfig.title}</Text>
-            <Text style={styles.dialogMessage}>{dialogConfig.message}</Text>
-            <TouchableOpacity
-              style={styles.dialogButton}
-              onPress={() => setDialogVisible(false)}
-            >
-              <Text style={styles.dialogButtonText}>Tutup</Text>
-            </TouchableOpacity>
-          </LinearGradient>
-        </View>
-      </Modal>
+      <AlertModal
+        visible={dialogVisible}
+        title={dialogConfig.title}
+        message={dialogConfig.message}
+        tone={dialogConfig.tone}
+        onClose={() => setDialogVisible(false)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -330,25 +310,23 @@ function getStyles(colors: ThemeColors) {
       flex: 1,
     },
     header: {
-      paddingHorizontal: Spacing.xl,
-      paddingTop: 65,
-      paddingBottom: Spacing.lg,
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: Spacing.base,
     },
     headerTitle: {
-      fontSize: 32,
-      fontWeight: '900',
+      fontSize: FontSize.xxl,
+      fontWeight: FontWeight.extrabold,
       color: colors.text,
-      letterSpacing: 0.5,
     },
     headerSubtitle: {
-      fontSize: FontSize.base,
+      fontSize: FontSize.md,
       color: colors.textMuted,
       marginTop: 4,
-      fontWeight: '500',
+      fontWeight: FontWeight.medium,
     },
     highlightText: {
       color: colors.primary,
-      fontWeight: 'bold',
+      fontWeight: FontWeight.bold,
     },
     shareCodeWrapper: {
       marginHorizontal: Spacing.lg,
@@ -372,7 +350,7 @@ function getStyles(colors: ThemeColors) {
     shareCodeLabel: {
       color: colors.textSecondary,
       fontSize: FontSize.sm,
-      fontWeight: '600',
+      fontWeight: FontWeight.semibold,
       textTransform: 'uppercase',
       letterSpacing: 1,
     },
@@ -388,8 +366,8 @@ function getStyles(colors: ThemeColors) {
       borderColor: colors.divider,
     },
     shareCodeText: {
-      fontSize: 28,
-      fontWeight: '900',
+      fontSize: FontSize.xxl,
+      fontWeight: FontWeight.extrabold,
       color: colors.text,
       letterSpacing: 8,
       textShadowColor: colors.primary + '80',
@@ -410,7 +388,7 @@ function getStyles(colors: ThemeColors) {
     copyText: {
       color: colors.textSecondary,
       fontSize: FontSize.xs,
-      fontWeight: 'bold',
+      fontWeight: FontWeight.bold,
     },
     addSection: {
       paddingHorizontal: Spacing.lg,
@@ -419,7 +397,7 @@ function getStyles(colors: ThemeColors) {
     addTitle: {
       color: colors.text,
       fontSize: FontSize.base,
-      fontWeight: '700',
+      fontWeight: FontWeight.bold,
       marginBottom: Spacing.sm,
       marginLeft: 4,
     },
@@ -446,7 +424,7 @@ function getStyles(colors: ThemeColors) {
     requestTitle: {
       color: colors.text,
       fontSize: FontSize.base,
-      fontWeight: '700',
+      fontWeight: FontWeight.bold,
       marginBottom: Spacing.sm,
       marginLeft: 4,
     },
@@ -469,7 +447,7 @@ function getStyles(colors: ThemeColors) {
     emptyTitle: {
       color: colors.text,
       fontSize: FontSize.lg,
-      fontWeight: 'bold',
+      fontWeight: FontWeight.bold,
       marginBottom: Spacing.sm,
     },
     emptyText: {
@@ -477,58 +455,6 @@ function getStyles(colors: ThemeColors) {
       fontSize: FontSize.sm,
       textAlign: 'center',
       lineHeight: 20,
-    },
-    modalOverlay: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: Spacing.xl,
-    },
-    dialogGlass: {
-      width: '100%',
-      borderRadius: 24,
-      padding: Spacing.xxl,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.glassBorder,
-      borderTopColor: colors.glassBorderTop,
-      borderLeftColor: colors.glassBorderLeft,
-      ...Shadow.glow,
-    },
-    dialogIconContainer: {
-      marginBottom: Spacing.lg,
-      backgroundColor: colors.glassFill,
-      padding: 16,
-      borderRadius: 100,
-    },
-    dialogTitle: {
-      fontSize: 22,
-      fontWeight: '900',
-      color: colors.text,
-      marginBottom: Spacing.sm,
-      textAlign: 'center',
-    },
-    dialogMessage: {
-      fontSize: FontSize.base,
-      color: colors.textSecondary,
-      textAlign: 'center',
-      marginBottom: Spacing.xl,
-      lineHeight: 22,
-    },
-    dialogButton: {
-      backgroundColor: colors.glassFill,
-      paddingVertical: 12,
-      paddingHorizontal: 32,
-      borderRadius: BorderRadius.full,
-      borderWidth: 1,
-      borderColor: colors.glassBorder,
-    },
-    dialogButtonText: {
-      color: colors.text,
-      fontSize: FontSize.md,
-      fontWeight: 'bold',
-      textTransform: 'uppercase',
-      letterSpacing: 1,
     },
   });
 }

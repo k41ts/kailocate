@@ -95,7 +95,7 @@ export default function RegisterScreen({ navigation }: RegisterScreenProps) {
 
   return (
     <LinearGradient
-      colors={[colors.background, '#0A0A1A', '#12122E']}
+      colors={colors.gradientScreen}
       style={styles.container}
     >
       <KeyboardAvoidingView

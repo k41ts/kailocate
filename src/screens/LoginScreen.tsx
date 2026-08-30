@@ -12,7 +12,6 @@ import {
   Easing,
   Alert,
 } from 'react-native';
-import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,17 +21,13 @@ import { BorderRadius, FontSize, FontWeight, Spacing, Shadow } from '../constant
 import { AuthStackParamList } from '../types';
 import { useAuth } from '../hooks/useAuth';
 import { signInWithGoogleCredential } from '../services/authService';
-import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+import { getGoogleIdToken } from '../services/googleAuth';
 import InputField from '../components/InputField';
 import GradientButton from '../components/GradientButton';
 
 type LoginScreenProps = {
   navigation: NativeStackNavigationProp<AuthStackParamList, 'Login'>;
 };
-
-GoogleSignin.configure({
-  webClientId: Constants.expoConfig?.extra?.googleWebClientId,
-});
 
 export default function LoginScreen({ navigation }: LoginScreenProps) {
   const { colors } = useTheme();
@@ -133,25 +128,14 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
   const handleGoogleSignIn = async () => {
     try {
       setLoading(true);
-      await GoogleSignin.hasPlayServices();
-      const userInfo = await GoogleSignin.signIn();
-      
-      if (userInfo.data && userInfo.data.idToken) {
-        await signInWithGoogleCredential(userInfo.data.idToken);
-        await refreshProfile();
-      } else {
-        throw new Error('No ID token present!');
-      }
+      const idToken = await getGoogleIdToken();
+      // Null means the user closed the chooser, which needs no message.
+      if (!idToken) return;
+
+      await signInWithGoogleCredential(idToken);
+      await refreshProfile();
     } catch (error: any) {
-      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-        // user cancelled the login flow
-      } else if (error.code === statusCodes.IN_PROGRESS) {
-        // operation (e.g. sign in) is in progress already
-      } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-        Alert.alert('Gagal', 'Google Play Services tidak tersedia.');
-      } else {
-        Alert.alert('Gagal', error.message || 'Google Sign-In gagal.');
-      }
+      Alert.alert('Gagal', error.message || 'Google Sign-In gagal.');
     } finally {
       setLoading(false);
     }
@@ -159,7 +143,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
 
   return (
     <LinearGradient
-      colors={[colors.background, '#0A0A1A', '#12122E']}
+      colors={colors.gradientScreen}
       style={styles.container}
     >
       <KeyboardAvoidingView
@@ -376,10 +360,10 @@ function getStyles(colors: ThemeColors) {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: Spacing.md,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.glassFill,
     borderRadius: BorderRadius.md,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: colors.glassBorder,
     gap: Spacing.sm,
   },
   googleButtonText: {

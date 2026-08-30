@@ -10,7 +10,11 @@ import {
   removeFriend as removeFriendService,
   renameFriend as renameFriendService,
 } from '../services/friendService';
-import { getUserProfile, getUserByShareCode } from '../services/userService';
+import {
+  getUserProfile,
+  getUserByShareCode,
+  subscribeToUserProfile,
+} from '../services/userService';
 import { subscribeToLocation } from '../services/locationService';
 import { useAuth } from './useAuth';
 import {
@@ -48,13 +52,15 @@ export function useFriends(): UseFriendsResult {
     }
 
     setLoading(true);
-    const locationUnsubscribers: Unsubscribe[] = [];
+    // Profile and location listeners, torn down together whenever the friend
+    // list itself changes.
+    const detailUnsubscribers: Unsubscribe[] = [];
 
     // Subscribe to friend list
     const unsubFriends = subscribeFriends(user.uid, async (friendEntries: FriendEntry[]) => {
-      // Cleanup old location subscriptions
-      locationUnsubscribers.forEach((unsub) => unsub());
-      locationUnsubscribers.length = 0;
+      // Cleanup listeners from the previous version of the list
+      detailUnsubscribers.forEach((unsub) => unsub());
+      detailUnsubscribers.length = 0;
 
       if (friendEntries.length === 0) {
         setFriends([]);
@@ -93,24 +99,41 @@ export function useFriends(): UseFriendsResult {
       });
       setLoading(false);
 
-      // Subscribe to each friend's location
+      const patchFriend = (uid: string, changes: Partial<FriendWithDetails>) =>
+        setFriends((prev) =>
+          prev.map((f) => (f.uid === uid ? { ...f, ...changes } : f))
+        );
+
+      // Both listeners run for every friend, including one who is not sharing
+      // right now. Subscribing only to sharers froze that flag at whatever it
+      // was when the friend list last changed, so a friend who switched sharing
+      // back on stayed invisible until the app was restarted.
       friendProfiles.forEach((profile) => {
-        if (profile && profile.isLocationSharingEnabled) {
-          const unsub = subscribeToLocation(profile.uid, (location: LocationData | null) => {
-            setFriends((prev) =>
-              prev.map((f) =>
-                f.uid === profile.uid ? { ...f, location } : f
-              )
-            );
-          });
-          locationUnsubscribers.push(unsub);
-        }
+        if (!profile) return;
+        const { uid } = profile;
+
+        detailUnsubscribers.push(
+          subscribeToUserProfile(uid, (live) => {
+            if (!live) return;
+            patchFriend(uid, {
+              displayName: live.displayName,
+              email: live.email,
+              isLocationSharingEnabled: live.isLocationSharingEnabled,
+            });
+          })
+        );
+
+        detailUnsubscribers.push(
+          subscribeToLocation(uid, (location: LocationData | null) =>
+            patchFriend(uid, { location })
+          )
+        );
       });
     });
 
     return () => {
       unsubFriends();
-      locationUnsubscribers.forEach((unsub) => unsub());
+      detailUnsubscribers.forEach((unsub) => unsub());
     };
   }, [user, refreshKey]);
 

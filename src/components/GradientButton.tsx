@@ -16,10 +16,11 @@ interface GradientButtonProps {
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  colors?: readonly [string, string, ...string[]]; // kept for backwards compatibility
   style?: ViewStyle;
   textStyle?: TextStyle;
   size?: 'sm' | 'md' | 'lg';
+  /** `destructive` paints the button in the error colour for irreversible actions. */
+  tone?: 'primary' | 'destructive';
 }
 
 export default function GradientButton({
@@ -30,8 +31,9 @@ export default function GradientButton({
   style,
   textStyle,
   size = 'lg',
+  tone = 'primary',
 }: GradientButtonProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = getStyles(colors);
   
   const sizeStyles = {
@@ -46,17 +48,9 @@ export default function GradientButton({
     lg: FontSize.lg,
   };
 
-  const buttonBackgroundColor = disabled
-    ? isDark
-      ? '#3A3A5A'
-      : '#E9ECEF'
-    : colors.primary;
-
-  const textColor = disabled
-    ? isDark
-      ? '#8E8E9A'
-      : '#ADB5BD'
-    : colors.white;
+  const toneColor = tone === 'destructive' ? colors.error : colors.primary;
+  const buttonBackgroundColor = disabled ? colors.surfaceLight : toneColor;
+  const textColor = disabled ? colors.textMuted : colors.white;
 
   return (
     <TouchableOpacity
